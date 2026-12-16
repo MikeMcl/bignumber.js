@@ -2210,7 +2210,7 @@ function clone(configObject) {
    * BigNumber(y, b). The result depends on the value of MODULO_MODE.
    */
   P.modulo = P.mod = function (y, b) {
-    var q, s,
+    var q, s, minExp, maxExp,
       x = this;
 
     y = new BigNumber(y, b);
@@ -2223,6 +2223,13 @@ function clone(configObject) {
     } else if (!y.c || x.c && !x.c[0]) {
       return new BigNumber(x);
     }
+
+    // The quotient, and the product of the quotient and y, may be outside the exponent range even
+    // when x, y and the remainder are not, so do not limit the exponent while calculating them.
+    minExp = MIN_EXP;
+    maxExp = MAX_EXP;
+    MIN_EXP = -1 / 0;
+    MAX_EXP = 1 / 0;
 
     if (MODULO_MODE == 9) {
 
@@ -2238,6 +2245,12 @@ function clone(configObject) {
     }
 
     y = x.minus(q.times(y));
+
+    MIN_EXP = minExp;
+    MAX_EXP = maxExp;
+
+    // Check the remainder against the exponent range.
+    y = new BigNumber(y);
 
     // To match JavaScript %, ensure sign of zero is sign of dividend.
     if (!y.c[0] && MODULO_MODE == 1) y.s = x.s;
