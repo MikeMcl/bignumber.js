@@ -567,7 +567,8 @@ function clone(configObject) {
     if (prefix && str.indexOf(prefix) === 0) str = str.slice(prefix.length);
 
     // Strip suffix.
-    if (suffix && str.lastIndexOf(suffix) === str.length - suffix.length) {
+    if (suffix && str.length >= suffix.length &&
+        str.lastIndexOf(suffix) === str.length - suffix.length) {
       str = str.slice(0, -suffix.length);
     }
 
