@@ -1822,7 +1822,7 @@ function clone(configObject) {
    * '[BigNumber Error] Exponent not an integer: {n}'
    */
   P.exponentiatedBy = P.pow = function (n, m) {
-    var half, isModExp, i, k, more, nIsBig, nIsNeg, nIsOdd, y,
+    var half, i, k, mod, more, nIsBig, nIsNeg, nIsOdd, y,
       x = this;
 
     n = new BigNumber(n);
@@ -1854,9 +1854,13 @@ function clone(configObject) {
       // x % m returns NaN if abs(m) is zero, or m is NaN.
       if (m.c ? !m.c[0] : !m.s) return new BigNumber(NaN);
 
-      isModExp = !nIsNeg && x.isInteger() && m.isInteger();
+      if (!nIsNeg && x.isInteger() && m.isInteger()) {
 
-      if (isModExp) x = x.mod(m);
+        // Truncate intermediate quotients to preserve the sign of the power.
+        // For HALF_EVEN, reducing modulo 2m also preserves the quotient's parity at ties.
+        mod = MODULO_MODE == 6 ? m.times(2) : m;
+        x = modulo(x, mod, 1);
+      }
 
     // Overflow to ±Infinity: >=2**1e10 or >=1.0000024**1e15.
     // Underflow to ±0: <=0.79**1e10 or <=0.9999975**1e15.
@@ -1903,8 +1907,8 @@ function clone(configObject) {
 
         if (k) {
           if (y.c.length > k) y.c.length = k;
-        } else if (isModExp) {
-          y = y.mod(m);    //y = y.minus(div(y, m, 0, MODULO_MODE).times(m));
+        } else if (mod) {
+          y = modulo(y, mod, 1);
         }
       }
 
@@ -1929,12 +1933,18 @@ function clone(configObject) {
 
       if (k) {
         if (x.c && x.c.length > k) x.c.length = k;
-      } else if (isModExp) {
-        x = x.mod(m);    //x = x.minus(div(x, m, 0, MODULO_MODE).times(m));
+      } else if (mod) {
+        x = modulo(x, mod, 1);
       }
     }
 
-    if (isModExp) return y;
+    if (mod) {
+      if (MODULO_MODE == 1) return y;
+
+      // The power was non-zero, so an exact multiple gets the sign of zero from subtraction.
+      if (y.isZero()) return new BigNumber(ROUNDING_MODE == 3 ? -0 : 0);
+    }
+
     if (nIsNeg) y = ONE.div(y);
 
     return m ? y.mod(m) : k ? round(y, POW_PRECISION, ROUNDING_MODE, more) : y;
@@ -2209,10 +2219,12 @@ function clone(configObject) {
    * BigNumber(y, b). The result depends on the value of MODULO_MODE.
    */
   P.modulo = P.mod = function (y, b) {
-    var q, s,
-      x = this;
+    return modulo(this, new BigNumber(y, b), MODULO_MODE);
+  };
 
-    y = new BigNumber(y, b);
+
+  function modulo(x, y, mode) {
+    var q, s;
 
     // Return NaN if x is Infinity or NaN, or y is NaN or zero.
     if (!x.c || !y.s || y.c && !y.c[0]) {
@@ -2223,7 +2235,7 @@ function clone(configObject) {
       return new BigNumber(x);
     }
 
-    if (MODULO_MODE == 9) {
+    if (mode == 9) {
 
       // Euclidian division: q = sign(y) * floor(x / abs(y))
       // r = x - qy    where  0 <= r < abs(y)
@@ -2233,16 +2245,16 @@ function clone(configObject) {
       y.s = s;
       q.s *= s;
     } else {
-      q = div(x, y, 0, MODULO_MODE);
+      q = div(x, y, 0, mode);
     }
 
     y = x.minus(q.times(y));
 
     // To match JavaScript %, ensure sign of zero is sign of dividend.
-    if (!y.c[0] && MODULO_MODE == 1) y.s = x.s;
+    if (!y.c[0] && mode == 1) y.s = x.s;
 
     return y;
-  };
+  }
 
 
   /*
