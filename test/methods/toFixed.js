@@ -15,6 +15,12 @@ Test('toFixed', function () {
         EXPONENTIAL_AT: 1E9
     });
 
+    // Rounding can push a finite value outside RANGE.
+    var B = BigNumber.clone({ RANGE: 1 });
+    Test.areEqual('Infinity', new B('99.5').toFixed(0));
+    Test.areEqual('-Infinity', new B('-99.5').toFixed(0));
+    Test.areEqual('99', new B('99.5').toFixed(0, B.ROUND_DOWN));
+
     t('100.0', 99.9512986, 1);
     t('10.0',  9.95036, 1);
     t('1.0', 0.99, 1);

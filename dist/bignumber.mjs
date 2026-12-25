@@ -1427,6 +1427,9 @@ function clone(configObject) {
     } else {
       n = round(new BigNumber(n), i, rm);
 
+      // Rounding may have overflowed to Infinity.
+      if (!n.c) return n.toString();
+
       // n.e may have changed if the value was rounded up.
       e = n.e;
 
@@ -2755,7 +2758,7 @@ function clone(configObject) {
     isNeg = str.charCodeAt(0) === 45;
     if (isNeg) str = str.slice(1);
 
-    if (x.c) {
+    if (!isInfinityOrNaN.test(str)) {
       var i,
         arr = str.split('.'),
         g1 = +options.groupSize,
