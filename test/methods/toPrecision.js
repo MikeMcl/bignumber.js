@@ -14,6 +14,11 @@ Test('toPrecision', function () {
         EXPONENTIAL_AT: [-7, 40]
     });
 
+    // Rounding can push a finite value outside RANGE.
+    var B = BigNumber.clone({ RANGE: 1 });
+    Test.areEqual('Infinity', new B('99.5').toPrecision(1));
+    Test.areEqual('-Infinity', new B('-99.5').toPrecision(1));
+
     t('1e+27', '1.2345e+27', 1);
     t('1.2e+27', '1.2345e+27', 2);
     t('1.23e+27', '1.2345e+27', 3);

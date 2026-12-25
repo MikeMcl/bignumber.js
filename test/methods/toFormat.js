@@ -36,6 +36,11 @@ Test('toFormat', function () {
         FORMAT: defaultFormat
     });
 
+    // Rounding can push a finite value outside RANGE.
+    var B = BigNumber.clone({ RANGE: 1 });
+    Test.areEqual('Infinity', new B('99.5').toFormat(0));
+    Test.areEqual('$-Infinity', new B('-99.5').toFormat(0, { prefix: '$' }));
+
     // No arguments: default formatting, no rounding.
 
     t('0', 0);
