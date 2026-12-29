@@ -650,7 +650,7 @@ BigNumber.config({
     decimalSeparator: '.',
     // grouping separator of the integer part
     groupSeparator: ',',
-    // primary grouping size of the integer part
+    // primary grouping size of the integer part, or 0 for no grouping
     groupSize: 3,
     // secondary grouping size of the integer part
     secondaryGroupSize: 0,
@@ -1741,7 +1741,7 @@ z.toFixed(-3)                   // '1000'</pre>
       See <a href='#format'><code>FORMAT</code></a> and the examples below for the properties
       of the <code>options</code> object, their types, and their usage. The object may contain
       some or all of the recognised properties. Any property not included in the
-      <code>options</code> object will fall back to the value in the
+      <code>options</code> object, or that is <code>undefined</code>, will fall back to the value in the
       <a href='#format'><code>FORMAT</code></a> object.
     </p>
     <p>
@@ -1761,7 +1761,7 @@ z.toFixed(-3)                   // '1000'</pre>
       If <code>dp</code> is an array, it is <code>[min, max]</code>, where <code>min</code> and
       <code>max</code> are integers, <code>0</code> to <code>MAX</code> inclusive, or
       <code>null</code> or <code>undefined</code>. <code>max</code> limits the number of decimal
-      places and <code>min</code> preserves them or adds trailing zeros.
+      places, and there are trailing zeros only if they are needed to give <code>min</code> decimal places.
     </p>
     <p>
       If <code>rm</code> is omitted or is <code>null</code>,

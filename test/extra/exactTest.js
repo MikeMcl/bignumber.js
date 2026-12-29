@@ -386,7 +386,7 @@ function toFormatText(x, dp, rm, format) {
   return format.prefix + sign + text.join(format.decimalSeparator) + format.suffix;
 }
 
-// Return some of the properties of a format.
+// Return some of the properties of a format, a few of which are undefined.
 function randomFormat() {
   var format = {},
     values = {
@@ -404,9 +404,18 @@ function randomFormat() {
     probability = pick([0, 0.2, 0.5, 1]);
 
   Object.keys(values).forEach(function (name) {
-    if (chance(probability)) format[name] = pick(values[name]);
+    if (chance(probability)) format[name] = chance(0.05) ? undefined : pick(values[name]);
   });
   return format;
+}
+
+// Return a format with the properties of `format`, and with the defaults for any that are missing or undefined.
+function mergeFormat(format) {
+  var merged = Object.assign({}, FORMAT);
+  Object.keys(format).forEach(function (name) {
+    if (format[name] !== undefined) merged[name] = format[name];
+  });
+  return merged;
 }
 
 // Return the code for a value.
@@ -691,10 +700,7 @@ var OPERATIONS = {
   toFormat: function (p, dp, rm) {
     var x,
       options = randomFormat(),
-      format = Object.assign({}, FORMAT, options);
-
-    // `groupSize` and `secondaryGroupSize` together are only tested if both are used, or neither.
-    if (!format.groupSize) format.secondaryGroupSize = options.secondaryGroupSize = 0;
+      format = mergeFormat(options);
 
     dp = randomPlaces();
     x = chance(0.7) ? nearPlace(dp) : randomSign(randomValue(20));

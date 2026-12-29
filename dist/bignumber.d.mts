@@ -265,7 +265,7 @@ declare namespace BigNumber {
      *     decimalSeparator: '.',
      *     // the grouping separator of the integer part
      *     groupSeparator: ',',
-     *     // the primary grouping size of the integer part
+     *     // the primary grouping size of the integer part, or 0 for no grouping
      *     groupSize: 3,
      *     // the secondary grouping size of the integer part
      *     secondaryGroupSize: 0,
@@ -320,7 +320,7 @@ declare namespace BigNumber {
     /** The grouping separator of the integer part. */
     groupSeparator?: string;
 
-    /** The primary grouping size of the integer part. */
+    /** The primary grouping size of the integer part, or 0 for no grouping. */
     groupSize?: number;
 
     /** The secondary grouping size of the integer part. */
@@ -1401,7 +1401,8 @@ declare class BigNumber implements BigNumber.Instance {
    * properties of the `options` or `FORMAT` object.
    *
    * The options object may contain some or all of the properties of `BigNumber.Format`.
-   * Any property not included will fall back to the corresponding value in `FORMAT`.
+   * Any property not included, or that is `undefined`, will fall back to the corresponding value
+   * in `FORMAT`.
    *
    * If `decimalPlaces` is omitted and the first argument is an object, it is interpreted as
    * `options`. If `roundingMode` is omitted and the second argument is an object, it is
@@ -1412,7 +1413,8 @@ declare class BigNumber implements BigNumber.Instance {
    *
    * If `decimalPlaces` is an array, it is `[minimum, maximum]`, where `minimum` and `maximum`
    * are integers, `0` to `MAX` inclusive, or `null` or `undefined`. `maximum` limits the number
-   * of decimal places and `minimum` preserves them or adds trailing zeros.
+   * of decimal places, and there are trailing zeros only if they are needed to give `minimum`
+   * decimal places.
    *
    * If `roundingMode` is omitted or null, `ROUNDING_MODE` is used.
    *

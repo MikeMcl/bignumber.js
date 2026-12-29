@@ -302,6 +302,34 @@ Test('toFormat', function () {
 
     restoreDefaultFormat();
 
+    // [min, max]: zeros left by rounding to max are removed if not required by min.
+
+    t('2', '1.99999', [0, 2]);
+    t('2', '1.99999', [null, 2]);
+    t('2', '1.99999', [undefined, 2]);
+    t('2.0', '1.99999', [1, 2]);
+    t('2.00', '1.99999', [2, 2]);
+    t('12.30', '12.3001', [2, 3]);
+    t('50,000', '49999.995', [0, 1]);
+    t('-0', '-0.00001', [0, 2]);
+    t('1.0001', '1.00012', [0, 4]);
+    t('100', '100', [0, 2]);
+    t('1.99999', '1.99999', [0]);
+    t('2.00', '1.99999', 2);
+    t('Infinity', Infinity, [0, 2]);
+
+    // An option that is undefined falls back to the value in FORMAT.
+
+    t('1.50', '1.5', 2, { decimalSeparator: undefined });
+    t('1,234.5', '1234.5', { groupSeparator: undefined, groupSize: undefined });
+    t('1234.5', '1234.5', { groupSeparator: '' });
+
+    BigNumber.config({ FORMAT: { prefix: '$' }});
+    t('$1', 1, { prefix: undefined });
+    t('1', 1, { prefix: '' });
+
+    restoreDefaultFormat();
+
     //if (typeof window == 'undefined') {
     //    var vm = require('vm');
     //    t('1,234.57', '1234.567', vm.runInNewContext('[2, 2]'));

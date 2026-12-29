@@ -1554,7 +1554,7 @@ function clone(configObject) {
     var key, resolved = {};
     for (key in FORMAT) {
       if (FORMAT.hasOwnProperty(key)) {
-        resolved[key] = options.hasOwnProperty(key) ? options[key] : FORMAT[key];
+        resolved[key] = options[key] === undefined ? FORMAT[key] : options[key];
       }
     }
     return resolved;
@@ -2743,8 +2743,8 @@ function clone(configObject) {
    * decimal point.
    *
    * If dp is an array, it is [min, max], where min and max are integers, 0 to MAX
-   * inclusive, or null or undefined. max limits the number of decimal places and min
-   * preserves them or adds trailing zeros.
+   * inclusive, or null or undefined. max limits the number of decimal places, and there are
+   * trailing zeros only if they are needed to give min decimal places.
    *
    * The options object may contain some or all of the properties shown below.
    *
@@ -2795,11 +2795,11 @@ function clone(configObject) {
 
     if (dp != null) {
       if (isArray(dp) && dp.length <= 2) {
-        min = dp[0];
+        min = dp[0] == null ? 0 : dp[0];
         max = dp[1];
         dp = x.dp();
         if (max != null && dp > intCheck(max, 0, MAX)) dp = max;
-        if (min != null && intCheck(min, 0, MAX) !== 0) {
+        if (intCheck(min, 0, MAX) !== 0) {
           if (max != null && min > max) {
             throw Error
             (bignumberError + 'Minimum must not exceed maximum');
@@ -2825,7 +2825,8 @@ function clone(configObject) {
         fractionPart = arr[1],
         len = intPart.length;
 
-      if (g2) {
+      // A groupSize of 0 disables grouping, regardless of secondaryGroupSize.
+      if (g1 > 0 && g2) {
         i = g1;
         g1 = g2;
         g2 = i;
@@ -2841,6 +2842,12 @@ function clone(configObject) {
         if (g2 > 0) str += groupSeparator + intPart.slice(i);
       } else {
         str = intPart;
+      }
+
+      // Remove any trailing zeros left by rounding to max that are not required by min.
+      if (fractionPart && min != null) {
+        for (i = fractionPart.length; i > min && fractionPart.charAt(i - 1) == '0'; i--);
+        fractionPart = fractionPart.slice(0, i);
       }
 
       if (fractionPart) {

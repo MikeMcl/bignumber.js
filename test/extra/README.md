@@ -15,8 +15,7 @@ result is at, or very close to, a rounding boundary. It also checks that the arg
 With `--range`, each test also has a small random `RANGE`, up to 30, to check that the limits are applied to the result
 and not to any intermediate values. Only the operations that return a BigNumber are tested.
 
-Not tested: the sign of a zero, `NaN` and `Infinity` as arguments, `toFormat` with a `groupSize` of zero and a non-zero
-`secondaryGroupSize`, and `random`.
+Not tested: the sign of a zero, `NaN` and `Infinity` as arguments, and `random`.
 
 Requires Node.js 18.3 or later. It takes about half a minute.
 
