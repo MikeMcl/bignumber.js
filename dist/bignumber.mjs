@@ -826,8 +826,8 @@ function clone(configObject) {
    * arguments {number|string|BigNumber}
    */
   BigNumber.sum = function () {
-    var i = 0,
-      sum = new BigNumber(0);
+    var i = 1,
+      sum = new BigNumber(arguments.length ? arguments[0] : 0);
     for (; i < arguments.length;) sum = sum.plus(arguments[i++]);
     return sum;
   };

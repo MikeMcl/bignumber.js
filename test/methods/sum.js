@@ -39,6 +39,23 @@ Test('sum', function () {
     t(NaN, 1, 2, Infinity, new BigNumber(-Infinity), 3);
     t(NaN, 1, new BigNumber(-Infinity), 2, Infinity, 3);
 
+    // The sign of zero.
+    BigNumber.config({ ROUNDING_MODE: 4 });
+    Test.areEqual('0', BigNumber.sum().valueOf());
+    Test.areEqual('-0', BigNumber.sum(-0).valueOf());
+    Test.areEqual('-0', BigNumber.sum('-0', new BigNumber(-0)).valueOf());
+    Test.areEqual('0', BigNumber.sum(-0, 0).valueOf());
+    Test.areEqual('0', BigNumber.sum(1, -1).valueOf());
+
+    // With ROUND_FLOOR, zero is only positive if all the arguments are.
+    BigNumber.config({ ROUNDING_MODE: 3 });
+    Test.areEqual('0', BigNumber.sum().valueOf());
+    Test.areEqual('0', BigNumber.sum(0, 0).valueOf());
+    Test.areEqual('-0', BigNumber.sum(0, -0).valueOf());
+    Test.areEqual('-0', BigNumber.sum(1, -1).valueOf());
+
+    Test.isException(function () { BigNumber.sum(undefined); }, 'sum(undefined)');
+
     BigNumber.config({ STRICT: false });
     t(0);
     BigNumber.config({ STRICT: true });
