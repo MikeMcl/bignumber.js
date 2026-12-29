@@ -2246,7 +2246,7 @@ function clone(configObject) {
 
 
   function modulo(x, y, mode) {
-    var q, s;
+    var q, s, minExp, maxExp;
 
     // Return NaN if x is Infinity or NaN, or y is NaN or zero.
     if (!x.c || !y.s || y.c && !y.c[0]) {
@@ -2256,6 +2256,13 @@ function clone(configObject) {
     } else if (!y.c || x.c && !x.c[0]) {
       return new BigNumber(x);
     }
+
+    // The quotient, and the product of the quotient and y, may be outside the exponent range even
+    // when x, y and the remainder are not, so do not limit the exponent while calculating them.
+    minExp = MIN_EXP;
+    maxExp = MAX_EXP;
+    MIN_EXP = -1 / 0;
+    MAX_EXP = 1 / 0;
 
     if (mode == 9) {
 
@@ -2271,6 +2278,12 @@ function clone(configObject) {
     }
 
     y = x.minus(q.times(y));
+
+    MIN_EXP = minExp;
+    MAX_EXP = maxExp;
+
+    // Check the remainder against the exponent range.
+    y = new BigNumber(y);
 
     // To match JavaScript %, ensure sign of zero is sign of dividend.
     if (!y.c[0] && mode == 1) y.s = x.s;
@@ -2829,7 +2842,9 @@ function clone(configObject) {
         i = +options.fractionGroupSize;
         if (i) {
           fractionPart = fractionPart.replace(
-            new RegExp('\\d{' + i + '}\\B', 'g'), '$&' + (options.fractionGroupSeparator || '')
+            new RegExp('\\d{' + i + '}\\B', 'g'), function (group) {
+              return group + (options.fractionGroupSeparator || '');
+            }
           );
         }
         str += (options.decimalSeparator || '') + fractionPart;

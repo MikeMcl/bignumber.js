@@ -1831,4 +1831,27 @@ Test('modulo', function () {
     t('-5.48175104358179142491638230233e+25', '-1.52434523822871140847e-11', '-8.8309288545189098888e-12');
     t('1.07984359784457855e+6', '2.92533631912192887348822954567386e+32', '1079843.59784457855');
     t('-5.343344296409307514661858172266262866671109159598323e+9', '2.3273061846552018803169584402231121660442419923712e+8', '-223270690.167863377964549603775416101373776776381683');
+
+    // The quotient, or the product of the quotient and the divisor, may be outside RANGE even
+    // when the operands and the remainder are not.
+    var B = BigNumber.clone({ RANGE: 1E7 });
+    Test.areEqual('0', new B('1e9999999').mod('1e-10').valueOf());
+    Test.areEqual('-0', new B('-1e9999999').mod('1e-10').valueOf());
+
+    B = BigNumber.clone({ RANGE: 3 });
+    Test.areEqual('0.2', new B(5000).mod(0.3).valueOf());
+    Test.areEqual('-0.2', new B(-5000).mod(0.3).valueOf());
+    Test.areEqual('0.2', new B(5000).mod(-0.3).valueOf());
+    Test.areEqual('0.2', new B(500).mod(0.3).valueOf());
+
+    B = BigNumber.clone({ RANGE: 2, MODULO_MODE: 9 });
+    Test.areEqual('201', new B(-999).mod(600).valueOf());
+
+    B = BigNumber.clone({ RANGE: 2, MODULO_MODE: 3 });
+    Test.areEqual('201', new B(-999).mod(600).valueOf());
+
+    // The remainder itself is still subject to RANGE.
+    B = BigNumber.clone({ RANGE: [-3, 7] });
+    Test.areEqual('0', new B('1.00000001').mod(1).valueOf());
+    Test.areEqual('0.001', new B('1.001').mod(1).valueOf());
 });
