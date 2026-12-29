@@ -302,4 +302,10 @@ Test('toFormat', function () {
     tx(function () { new BigNumber('1').toFormat([3, 1]); }, 'toFormat([3, 1])');
     tx(function () { new BigNumber('1').toFormat(2, 9); }, 'toFormat(2, 9)');
     tx(function () { new BigNumber('1').toFormat(2, null, 'bad'); }, "toFormat(2, null, 'bad')");
+
+    // RANGE is not applied to a value that is rounded up.
+    var B = BigNumber.clone({ RANGE: 1 });
+    Test.areEqual('100', new B('99.5').toFormat(0));
+    Test.areEqual('$-100.0', new B('-99.95').toFormat(1, { prefix: '$' }));
+    Test.areEqual('1,0,0', new B('99.5').toFormat(0, { groupSize: 1 }));
 });

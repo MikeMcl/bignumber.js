@@ -1493,4 +1493,23 @@ Test('toFixed', function () {
     t('1.00000000000000000000', '1.000000000000000000005', 20)
     t('-1.00000000000000000', '-1.000000000000000000005', 17)
     t('-1.00000000000000000001', '-1.000000000000000000005', 20)
+
+    // RANGE is not applied to a value that is rounded up.
+    var B = BigNumber.clone({ RANGE: 1 });
+    Test.areEqual('100', new B('99.5').toFixed(0));
+    Test.areEqual('-100', new B('-99.5').toFixed(0));
+    Test.areEqual('100.0', new B('99.95').toFixed(1));
+    Test.areEqual('100', new B('99.5').toFixed(-1));
+    Test.areEqual('99', new B('99.5').toFixed(0, B.ROUND_DOWN));
+    Test.areEqual('Infinity', new B(Infinity).toFixed(0));
+
+    // RANGE itself is unchanged.
+    Test.areEqual('-1,1', B.config().RANGE.join());
+    Test.areEqual('Infinity', new B('100').toFixed(0));
+
+    // The value was created before RANGE was reduced.
+    B = BigNumber.clone();
+    var x = new B('12345.678');
+    B.config({ RANGE: 1 });
+    Test.areEqual('12345.68', x.toFixed(2));
 });

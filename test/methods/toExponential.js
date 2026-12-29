@@ -742,4 +742,9 @@ Test('toExponential', function () {
     Test.isException(function () {new BigNumber(12.3).toExponential('-1e-1')}, ".toExponential('-1e-1')");
     Test.isException(function () {new BigNumber(12.3).toExponential(Infinity)}, ".toExponential(Infinity)");
     Test.isException(function () {new BigNumber(12.3).toExponential('-Infinity')}, ".toExponential('-Infinity')");
+
+    // RANGE is not applied to a value that is rounded up.
+    var B = BigNumber.clone({ RANGE: 1 });
+    Test.areEqual('1e+2', new B('99.5').toExponential(0));
+    Test.areEqual('-1.0e+2', new B('-99.95').toExponential(1));
 });

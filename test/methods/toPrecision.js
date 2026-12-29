@@ -762,4 +762,10 @@ Test('toPrecision', function () {
     Test.isException(function () {new BigNumber('12.345e1').toPrecision('-1e-1')}, ".toPrecision('-1e-1')");
     Test.isException(function () {new BigNumber('12.345e1').toPrecision(Infinity)}, ".toPrecision(Infinity)");
     Test.isException(function () {new BigNumber('12.345e1').toPrecision('-Infinity')}, ".toPrecision('-Infinity')");
+
+    // RANGE is not applied to a value that is rounded up.
+    var B = BigNumber.clone({ RANGE: 1 });
+    Test.areEqual('1e+2', new B('99.5').toPrecision(1));
+    Test.areEqual('-1.0e+2', new B('-99.5').toPrecision(2));
+    Test.areEqual('100', new B('99.95').toPrecision(3));
 });

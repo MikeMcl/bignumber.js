@@ -1448,7 +1448,12 @@ function clone(configObject) {
        ? toExponential(str, ne)
        : toFixedPoint(str, ne, '0');
     } else {
+
+      // Don't apply the exponent limit, as only the string value of n is returned.
+      e = MAX_EXP;
+      MAX_EXP = 1 / 0;
       n = round(new BigNumber(n), i, rm);
+      MAX_EXP = e;
 
       // n.e may have changed if the value was rounded up.
       e = n.e;

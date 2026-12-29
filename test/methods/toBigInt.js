@@ -99,4 +99,8 @@ Test('toBigInt', function () {
     Test.isException(function () { new BigNumber(1.5).toBigInt(-1); }, 'toBigInt(-1)');
     Test.isException(function () { new BigNumber(1.5).toBigInt(9); }, 'toBigInt(9)');
     Test.isException(function () { new BigNumber(1.5).toBigInt('a'); }, "toBigInt('a')");
+
+    // RANGE is not applied to a value that is rounded up.
+    var B = BigNumber.clone({ RANGE: 1 });
+    Test.areEqual('100', new B('99.5').toBigInt().toString());
 });
