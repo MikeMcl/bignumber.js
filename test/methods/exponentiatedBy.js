@@ -2562,6 +2562,45 @@ Test('exponentiatedBy', function () {
     t('NaN', -Infinity, NaN, -Infinity);
     t('NaN', -Infinity, Infinity, -Infinity);
     t('0', -Infinity, -Infinity, -Infinity);
+
+    // Modular powers must agree with a single reduction of the exact power, including -0.
+    var checkMod = function (x, n, m) {
+        t(new BigNumber(x).pow(n).mod(m).valueOf(), x, n, m);
+    };
+
+    for (var mode = 0; mode <= 9; mode++) {
+        BigNumber.config({MODULO_MODE: mode});
+
+        [2, -2, 3, -3, 15, -15, -38].forEach(function (x) {
+            [-3, 0, 1, 2, 3, 4].forEach(function (n) {
+                [1, -1, 2, -2, 4, -4, 5, -5, 18, -18].forEach(function (m) {
+                    checkMod(x, n, m);
+                });
+            });
+        });
+
+        checkMod(0, 0, 5);
+        checkMod(-0, 3, 4);
+        checkMod(-2.5, 3, 5);
+        checkMod(-3, 4, -2.5);
+        checkMod(2, 3, 0);
+        checkMod(2, 3, Infinity);
+        checkMod(2, 3, NaN);
+        checkMod(2, 1024, -17);
+        checkMod(-3, 1025, 10);
+
+        // For n >= 2, 15^n modulo 36 alternates between 9 and 27.
+        // Reducing by twice the modulus preserves the quotient parity for HALF_EVEN ties.
+        t(new BigNumber(-27).mod(18).valueOf(), -15, '9007199254740993', 18);
+        t(new BigNumber(9).mod(-18).valueOf(), -15, '9007199254740994', -18);
+
+        BigNumber.config({ROUNDING_MODE: 3});
+        checkMod(2, 3, 4);
+        checkMod(-38, 3, -4);
+        BigNumber.config({ROUNDING_MODE: 4});
+    }
+
+    BigNumber.config({MODULO_MODE: 1});
 });
 
 
