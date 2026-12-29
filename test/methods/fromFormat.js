@@ -241,6 +241,17 @@ Test('fromFormat', function () {
     t('-9876543210.123456', formatted, eurOpts);
 
 
+    // Suffix absent: a string one character shorter than the suffix must
+    // still parse (lastIndexOf returns -1, which equals length - suffix.length).
+
+    t(123, '123', { suffix: ' USD' });
+    t(-12, '-12', { suffix: ' USD' });
+    t(1, '1', { suffix: 'xy' });
+    t(12, '12', { suffix: ' USD' });
+    t(1234, '1234', { suffix: ' USD' });
+    t(123, '123 USD', { suffix: ' USD' });
+
+
     // Error: not a string
 
     tx(function () { BigNumber.fromFormat(123); });

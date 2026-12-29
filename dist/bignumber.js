@@ -568,7 +568,8 @@ function clone(configObject) {
     if (prefix && str.indexOf(prefix) === 0) str = str.slice(prefix.length);
 
     // Strip suffix.
-    if (suffix && str.lastIndexOf(suffix) === str.length - suffix.length) {
+    if (suffix && str.length >= suffix.length &&
+        str.lastIndexOf(suffix) === str.length - suffix.length) {
       str = str.slice(0, -suffix.length);
     }
 
@@ -1028,7 +1029,7 @@ function clone(configObject) {
     // If the caller is toString, we are converting from base 10 to baseOut.
     // If the caller is BigNumber, we are converting from baseIn to base 10.
     return function (str, baseIn, baseOut, sign, callerIsToString) {
-      var alphabet, d, e, k, r, x, xc, y,
+      var alphabet, d, e, j, k, r, x, xc, y,
         i = str.indexOf('.'),
         dp = DECIMAL_PLACES,
         rm = ROUNDING_MODE;
@@ -1076,7 +1077,11 @@ function clone(configObject) {
 
         // The sign is needed for correct rounding.
         x.s = sign;
-        x = div(x, y, dp, rm, baseOut);
+
+        // Half of an odd base is not a digit: in base 3 a half is 0.111... Get enough extra digits
+        // to tell any value that is not exactly half way from one that is.
+        k = baseOut % 2 ? mathceil((str.length - i) * Math.LN10 / Math.log(baseOut)) + 1 : 0;
+        x = div(x, y, dp + k, rm, baseOut);
         xc = x.c;
         r = x.r;
         e = x.e;
@@ -1093,11 +1098,28 @@ function clone(configObject) {
       // Look at the rounding digits and mode to determine whether to round up.
 
       k = baseOut / 2;
-      r = r || d < 0 || xc[d + 1] != null;
 
-      r = rm < 4 ? (i != null || r) && (rm == 0 || rm == (x.s < 0 ? 3 : 2))
-            : i > k || i == k &&(rm == 4 || r || rm == 6 && xc[d - 1] & 1 ||
-             rm == (x.s < 0 ? 8 : 7));
+      if (baseOut % 2 && rm > 3) {
+
+        // Skip the digits that are the same as those of a half.
+        for (j = d; xc[j] == k - 0.5;) j++;
+
+        // Exactly half way?
+        if (j > d && xc[j] == null && r) {
+
+          // In an odd base, a number is odd if the sum of its digits is odd.
+          for (i = j = 0; j < d;) i += xc[j++];
+          r = rm == 4 || rm == 6 && i & 1 || rm == (x.s < 0 ? 8 : 7);
+        } else {
+          r = xc[j] > k;
+        }
+      } else {
+        r = r || d < 0 || xc[d + 1] != null;
+
+        r = rm < 4 ? (i != null || r) && (rm == 0 || rm == (x.s < 0 ? 3 : 2))
+              : i > k || i == k &&(rm == 4 || r || rm == 6 && xc[d - 1] & 1 ||
+               rm == (x.s < 0 ? 8 : 7));
+      }
 
       // If the index of the rounding digit is not greater than zero, or xc represents
       // zero, then the result of the base conversion is zero or, if rounding up, a value
@@ -1734,7 +1756,7 @@ function clone(configObject) {
    *   or null if the value of either is NaN.
    */
   P.comparedTo = function (y, b) {
-    return compare(this, new BigNumber(y, b));
+    return compare(this, y instanceof BigNumber && b == null ? y : new BigNumber(y, b));
   };
 
 
@@ -1823,7 +1845,7 @@ function clone(configObject) {
    * '[BigNumber Error] Exponent not an integer: {n}'
    */
   P.exponentiatedBy = P.pow = function (n, m) {
-    var half, isModExp, i, k, more, nIsBig, nIsNeg, nIsOdd, y,
+    var half, i, k, mod, more, nIsBig, nIsNeg, nIsOdd, y,
       x = this;
 
     n = new BigNumber(n);
@@ -1855,9 +1877,13 @@ function clone(configObject) {
       // x % m returns NaN if abs(m) is zero, or m is NaN.
       if (m.c ? !m.c[0] : !m.s) return new BigNumber(NaN);
 
-      isModExp = !nIsNeg && x.isInteger() && m.isInteger();
+      if (!nIsNeg && x.isInteger() && m.isInteger()) {
 
-      if (isModExp) x = x.mod(m);
+        // Truncate intermediate quotients to preserve the sign of the power.
+        // For HALF_EVEN, reducing modulo 2m also preserves the quotient's parity at ties.
+        mod = MODULO_MODE == 6 ? m.times(2) : m;
+        x = modulo(x, mod, 1);
+      }
 
     // Overflow to ±Infinity: >=2**1e10 or >=1.0000024**1e15.
     // Underflow to ±0: <=0.79**1e10 or <=0.9999975**1e15.
@@ -1904,8 +1930,8 @@ function clone(configObject) {
 
         if (k) {
           if (y.c.length > k) y.c.length = k;
-        } else if (isModExp) {
-          y = y.mod(m);    //y = y.minus(div(y, m, 0, MODULO_MODE).times(m));
+        } else if (mod) {
+          y = modulo(y, mod, 1);
         }
       }
 
@@ -1930,12 +1956,18 @@ function clone(configObject) {
 
       if (k) {
         if (x.c && x.c.length > k) x.c.length = k;
-      } else if (isModExp) {
-        x = x.mod(m);    //x = x.minus(div(x, m, 0, MODULO_MODE).times(m));
+      } else if (mod) {
+        x = modulo(x, mod, 1);
       }
     }
 
-    if (isModExp) return y;
+    if (mod) {
+      if (MODULO_MODE == 1) return y;
+
+      // The power was non-zero, so an exact multiple gets the sign of zero from subtraction.
+      if (y.isZero()) return new BigNumber(ROUNDING_MODE == 3 ? -0 : 0);
+    }
+
     if (nIsNeg) y = ONE.div(y);
 
     return m ? y.mod(m) : k ? round(y, POW_PRECISION, ROUNDING_MODE, more) : y;
@@ -1961,7 +1993,7 @@ function clone(configObject) {
    * otherwise return false.
    */
   P.isEqualTo = P.eq = function (y, b) {
-    return compare(this, new BigNumber(y, b)) === 0;
+    return this.comparedTo(y, b) === 0;
   };
 
 
@@ -1978,7 +2010,7 @@ function clone(configObject) {
    * otherwise return false.
    */
   P.isGreaterThan = P.gt = function (y, b) {
-    return compare(this, new BigNumber(y, b)) > 0;
+    return this.comparedTo(y, b) > 0;
   };
 
 
@@ -1987,7 +2019,7 @@ function clone(configObject) {
    * BigNumber(y, b), otherwise return false.
    */
   P.isGreaterThanOrEqualTo = P.gte = function (y, b) {
-    return (b = compare(this, new BigNumber(y, b))) === 1 || b === 0;
+    return (b = this.comparedTo(y, b)) === 1 || b === 0;
 
   };
 
@@ -2005,7 +2037,7 @@ function clone(configObject) {
    * otherwise return false.
    */
   P.isLessThan = P.lt = function (y, b) {
-    return compare(this, new BigNumber(y, b)) < 0;
+    return this.comparedTo(y, b) < 0;
   };
 
 
@@ -2014,7 +2046,7 @@ function clone(configObject) {
    * BigNumber(y, b), otherwise return false.
    */
   P.isLessThanOrEqualTo = P.lte = function (y, b) {
-    return (b = compare(this, new BigNumber(y, b))) === -1 || b === 0;
+    return (b = this.comparedTo(y, b)) === -1 || b === 0;
   };
 
 
@@ -2210,10 +2242,12 @@ function clone(configObject) {
    * BigNumber(y, b). The result depends on the value of MODULO_MODE.
    */
   P.modulo = P.mod = function (y, b) {
-    var q, s, minExp, maxExp,
-      x = this;
+    return modulo(this, new BigNumber(y, b), MODULO_MODE);
+  };
 
-    y = new BigNumber(y, b);
+
+  function modulo(x, y, mode) {
+    var q, s, minExp, maxExp;
 
     // Return NaN if x is Infinity or NaN, or y is NaN or zero.
     if (!x.c || !y.s || y.c && !y.c[0]) {
@@ -2231,7 +2265,7 @@ function clone(configObject) {
     MIN_EXP = -1 / 0;
     MAX_EXP = 1 / 0;
 
-    if (MODULO_MODE == 9) {
+    if (mode == 9) {
 
       // Euclidian division: q = sign(y) * floor(x / abs(y))
       // r = x - qy    where  0 <= r < abs(y)
@@ -2241,7 +2275,7 @@ function clone(configObject) {
       y.s = s;
       q.s *= s;
     } else {
-      q = div(x, y, 0, MODULO_MODE);
+      q = div(x, y, 0, mode);
     }
 
     y = x.minus(q.times(y));
@@ -2253,10 +2287,10 @@ function clone(configObject) {
     y = new BigNumber(y);
 
     // To match JavaScript %, ensure sign of zero is sign of dividend.
-    if (!y.c[0] && MODULO_MODE == 1) y.s = x.s;
+    if (!y.c[0] && mode == 1) y.s = x.s;
 
     return y;
-  };
+  }
 
 
   /*
@@ -2521,7 +2555,15 @@ function clone(configObject) {
    * '[BigNumber Error] Argument {not a primitive number|not an integer|out of range}: {k}'
    */
   P.shiftedBy = function (k) {
-    return this.times('1e' + intCheck(k, -MAX_SAFE_INTEGER, MAX_SAFE_INTEGER));
+    var x = this;
+    intCheck(k, -MAX_SAFE_INTEGER, MAX_SAFE_INTEGER);
+
+    if (k >= MIN_EXP && k <= MAX_EXP) return x.times('1e' + k);
+    if (!x.c || !x.c[0]) return new BigNumber(x);
+
+    // The power of ten may be out of range even when the shifted value is not.
+    return new BigNumber((x.s < 0 ? '-' : '') +
+      toExponential(coeffToString(x.c), x.e + k));
   };
 
 
@@ -2801,7 +2843,9 @@ function clone(configObject) {
         i = +options.fractionGroupSize;
         if (i) {
           fractionPart = fractionPart.replace(
-            new RegExp('\\d{' + i + '}\\B', 'g'), '$&' + (options.fractionGroupSeparator || '')
+            new RegExp('\\d{' + i + '}\\B', 'g'), function (group) {
+              return group + (options.fractionGroupSeparator || '');
+            }
           );
         }
         str += (options.decimalSeparator || '') + fractionPart;
@@ -2868,7 +2912,8 @@ function clone(configObject) {
     // n0 = d1 = 0
     n0.c[0] = 0;
 
-    for (; ;)  {
+    // Stop at an exact fraction, including a negative zero remainder under ROUND_FLOOR.
+    for (; d.c[0];) {
       q = div(n, d, 0, 1);
       d2 = d0.plus(q.times(d1));
       if (d2.comparedTo(md) == 1) break;

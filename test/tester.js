@@ -10,7 +10,12 @@ Test = (function () {
     tests();
     time = new Date() - time;
     Test.result = [passed, testNumber, time];
-    if (passed !== testNumber) write('\n');
+    if (passed !== testNumber) {
+      write('\n');
+
+      // Ensure Node.js exits with a failure code, so that `npm test` and CI fail.
+      if (typeof window == 'undefined') process.exitCode = 1;
+    }
     write(' ' + passed + ' of ' + testNumber + ' tests passed in ' + time + ' ms\n');
   }
 
