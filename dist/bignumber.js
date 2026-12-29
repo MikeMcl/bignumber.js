@@ -1029,7 +1029,7 @@ function clone(configObject) {
     // If the caller is toString, we are converting from base 10 to baseOut.
     // If the caller is BigNumber, we are converting from baseIn to base 10.
     return function (str, baseIn, baseOut, sign, callerIsToString) {
-      var alphabet, d, e, k, r, x, xc, y,
+      var alphabet, d, e, j, k, r, x, xc, y,
         i = str.indexOf('.'),
         dp = DECIMAL_PLACES,
         rm = ROUNDING_MODE;
@@ -1077,7 +1077,11 @@ function clone(configObject) {
 
         // The sign is needed for correct rounding.
         x.s = sign;
-        x = div(x, y, dp, rm, baseOut);
+
+        // Half of an odd base is not a digit: in base 3 a half is 0.111... Get enough extra digits
+        // to tell any value that is not exactly half way from one that is.
+        k = baseOut % 2 ? mathceil((str.length - i) * Math.LN10 / Math.log(baseOut)) + 1 : 0;
+        x = div(x, y, dp + k, rm, baseOut);
         xc = x.c;
         r = x.r;
         e = x.e;
@@ -1094,11 +1098,28 @@ function clone(configObject) {
       // Look at the rounding digits and mode to determine whether to round up.
 
       k = baseOut / 2;
-      r = r || d < 0 || xc[d + 1] != null;
 
-      r = rm < 4 ? (i != null || r) && (rm == 0 || rm == (x.s < 0 ? 3 : 2))
-            : i > k || i == k &&(rm == 4 || r || rm == 6 && xc[d - 1] & 1 ||
-             rm == (x.s < 0 ? 8 : 7));
+      if (baseOut % 2 && rm > 3) {
+
+        // Skip the digits that are the same as those of a half.
+        for (j = d; xc[j] == k - 0.5;) j++;
+
+        // Exactly half way?
+        if (j > d && xc[j] == null && r) {
+
+          // In an odd base, a number is odd if the sum of its digits is odd.
+          for (i = j = 0; j < d;) i += xc[j++];
+          r = rm == 4 || rm == 6 && i & 1 || rm == (x.s < 0 ? 8 : 7);
+        } else {
+          r = xc[j] > k;
+        }
+      } else {
+        r = r || d < 0 || xc[d + 1] != null;
+
+        r = rm < 4 ? (i != null || r) && (rm == 0 || rm == (x.s < 0 ? 3 : 2))
+              : i > k || i == k &&(rm == 4 || r || rm == 6 && xc[d - 1] & 1 ||
+               rm == (x.s < 0 ? 8 : 7));
+      }
 
       // If the index of the rounding digit is not greater than zero, or xc represents
       // zero, then the result of the base conversion is zero or, if rounding up, a value
