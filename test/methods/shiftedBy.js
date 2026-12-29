@@ -66,4 +66,23 @@ Test('shiftedBy', function () {
 
     t('3.45345e+196', 0.000345345, 200);
     t('3.45345e-14', 0.000345345, -10);
+
+    // A decimal shift is limited by the final exponent, not by the multiplier.
+    var B = BigNumber.clone({ RANGE: 2 });
+
+    Test.areEqual('12.5', new B('0.0125').shiftedBy(3).valueOf());
+    Test.areEqual('-0.0125', new B('-12.5').shiftedBy(-3).valueOf());
+    Test.areEqual(
+      '12.3456789012345678901234567',
+      new B('0.0123456789012345678901234567').shiftedBy(3).valueOf()
+    );
+
+    // Final overflow and underflow still observe RANGE.
+    Test.areEqual('Infinity', new B('1').shiftedBy(3).valueOf());
+    Test.areEqual('-0', new B('-1').shiftedBy(-3).valueOf());
+
+    // Scaling by a power of ten preserves signed zero and infinities.
+    Test.areEqual('-0', new B('-0').shiftedBy(3).valueOf());
+    Test.areEqual('-Infinity', new B('-Infinity').shiftedBy(-3).valueOf());
+    Test.areEqual('NaN', new B('NaN').shiftedBy(3).valueOf());
 });
