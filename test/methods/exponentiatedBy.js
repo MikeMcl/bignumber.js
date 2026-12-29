@@ -2600,7 +2600,28 @@ Test('exponentiatedBy', function () {
         BigNumber.config({ROUNDING_MODE: 4});
     }
 
-    BigNumber.config({MODULO_MODE: 1});
+    // Intermediate values (2m for HALF_EVEN, y * x, x * x) may exceed RANGE.
+    BigNumber.config({RANGE: 10});
+    var WideBN = BigNumber.clone({RANGE: 100});
+    for (mode = 0; mode <= 9; mode++) {
+        BigNumber.config({MODULO_MODE: mode});
+        WideBN.config({MODULO_MODE: mode});
+
+        [
+            ['8e10', 2, '9e10'],
+            ['8e10', 3, '9e10'],
+            ['-8e10', 3, '9e10'],
+            ['8e10', 3, '-9e10'],
+            ['-8e10', 3, '-9e10'],
+            ['10', 20, '9e10'],
+            ['10', 20, '1e10'],
+            ['1e9', 3, '9e9']
+        ].forEach(function (args) {
+            t(new WideBN(args[0]).pow(args[1]).mod(args[2]).valueOf(), args[0], args[1], args[2]);
+        });
+    }
+
+    BigNumber.config({MODULO_MODE: 1, RANGE: 1E9});
 });
 
 
