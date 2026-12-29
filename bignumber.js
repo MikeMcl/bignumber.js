@@ -2508,7 +2508,15 @@ function clone(configObject) {
    * '[BigNumber Error] Argument {not a primitive number|not an integer|out of range}: {k}'
    */
   P.shiftedBy = function (k) {
-    return this.times('1e' + intCheck(k, -MAX_SAFE_INTEGER, MAX_SAFE_INTEGER));
+    var x = this;
+    intCheck(k, -MAX_SAFE_INTEGER, MAX_SAFE_INTEGER);
+
+    if (k >= MIN_EXP && k <= MAX_EXP) return x.times('1e' + k);
+    if (!x.c || !x.c[0]) return new BigNumber(x);
+
+    // The power of ten may be out of range even when the shifted value is not.
+    return new BigNumber((x.s < 0 ? '-' : '') +
+      toExponential(coeffToString(x.c), x.e + k));
   };
 
 
