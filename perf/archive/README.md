@@ -7,7 +7,7 @@ This directory contains two command-line applications *bigtime.js*  and *bigtime
 * ICU4J: com.ibm.icu.math.BigDecimal
 <https://github.com/dtrebbien/BigDecimal.js>
 
-The BigDecimal in Node's npm registry is the GWT version. It has some bugs: see the Node script *perf/lib/bigdecimal_GWT/bugs.js* for examples of flaws in its *remainder*, *divide* and *compareTo* methods.
+The BigDecimal in Node's npm registry is the GWT version. It has some bugs: see the Node script *perf/archive/lib/bigdecimal_GWT/bugs.js* for examples of flaws in its *remainder*, *divide* and *compareTo* methods.
 
 An example of using *bigtime.js* to compare the time taken by the bignumber.js `plus` method and the GWT BigDecimal `add` method:  
 

@@ -21,7 +21,6 @@ A JavaScript library for arbitrary-precision decimal and non-decimal arithmetic.
 
 - Integers and decimals
 - Simple API but full-featured
-- Faster, smaller, and perhaps easier to use than JavaScript versions of Java's BigDecimal
 - Less than 10 KB minified and gzipped
 - Replicates the `toExponential`, `toFixed`, `toPrecision` and `toString` methods of JavaScript's Number type
 - Includes a `toFraction` method, and correctly-rounded `squareRoot`, `naturalExponential` and `naturalLogarithm` methods
@@ -330,7 +329,16 @@ For the browser, open *test/test.html*.
 
 The *test/extra* directory contains a program that compares the results of random tests with those of Python and its [mpmath](https://mpmath.org) library. See its [README](https://github.com/MikeMcl/bignumber.js/blob/main/test/extra/README.md).
 
-There are also some old programs in *perf* that still work and can be useful for testing and cross-checking results over large sets of random inputs.
+To check whether a change makes any of the methods faster or slower, build and then use
+
+```bash
+node perf/bench
+# or, for example: node perf/bench plus div --base v11.1.5
+```
+
+This compares the speed of the build with that of the last commit, or with that of the tag, branch, commit or file given by `--base`. Use `--help` to show the options.
+
+To do the same in a browser, open *perf/bench.html*. It compares the build with a version that has been published to npm, or with a file. JavaScript engines differ, so check both Node.js and Firefox before optimising anything.
 
 ### TypeScript
 

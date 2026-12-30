@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Compare the speed of two builds of bignumber.js</title>
+  <style>
+    body { margin: 2em auto; max-width: 50em; padding: 0 1em; font-family: Calibri, Arial, sans-serif; }
+    h1 { font-size: 1.4em; }
+    label { display: block; margin: 0.6em 0; }
+    input { width: 26em; margin-left: 0.5em; }
+    span { display: inline-block; width: 7em; }
+    iframe { display: none; }
+  </style>
+  <script src="bench.js"></script>
+</head>
+<body>
+  <h1>Compare the speed of two builds of bignumber.js</h1>
+  <p>
+    The current build is <i>dist/bignumber.js</i>. It is compared with a version that has been published to npm, which is
+    loaded from a CDN, or with a file if a path is given. Keep this tab visible until it finishes,
+    which takes about ten seconds for each operation and number of digits.
+  </p>
+  <label><span>Compare with</span><input id="base" placeholder="11.2.0 or ../path/to/bignumber.js"></label>
+  <label><span>Operations</span><input id="names" placeholder="All"></label>
+  <label><span>Digits</span><input id="digits"></label>
+  <button id="start">Start</button>
+  <pre id="results"></pre>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let run = 0;
+
+    // Add the constructor of each build to `builds`, which is a property of the window of a new iframe. A script element
+    // is used to load them as, unlike `fetch`, it works if this page was opened from a disk.
+    async function createFrame(urls) {
+      const frame = document.body.appendChild(document.createElement('iframe'));
+      const page = frame.contentDocument;
+      frame.contentWindow.builds = [];
+
+      function load(url) {
+        return new Promise((resolve, reject) => {
+          const script = page.createElement('script');
+          script.src = url;
+          script.onload = resolve;
+          script.onerror = () => reject(Error('Failed to load ' + url));
+          page.head.appendChild(script);
+        });
+      }
+
+      try {
+        await load(new URL('bench.js', location.href).href);
+        for (const url of urls) {
+          await load(url);
+          frame.contentWindow.builds.push(frame.contentWindow.BigNumber);
+        }
+      } catch (e) {
+        frame.remove();
+        throw e;
+      }
+      return frame;
+    }
+
+    async function repeat(urls, isReversed, name, digits) {
+      const frame = await createFrame(isReversed ? urls.slice().reverse() : urls);
+
+      // Let the browser update the page, as it can't while the timing is in progress.
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      const times = Array.from(frame.contentWindow.timeBuilds(frame.contentWindow.builds, name, digits));
+      frame.remove();
+      return isReversed ? times.reverse() : times;
+    }
+
+    async function start() {
+      const id = ++run;
+      const base = $('base').value.trim() || 'latest';
+      const names = $('names').value.split(/[\s,]+/).filter(Boolean);
+      const sizes = parseDigits($('digits').value);
+      const unknown = names.find((name) => !Object.hasOwn(OPERATIONS, name));
+      const results = $('results');
+
+      if (unknown) return results.textContent = 'Unknown operation: ' + unknown +
+        '\nThe operations are: ' + Object.keys(OPERATIONS).join(' ');
+      if (!sizes) return results.textContent = 'Invalid digits';
+
+      // A version number or npm tag, or a path.
+      const urls = [
+        /\/|\.js$/.test(base) ? base : 'https://cdn.jsdelivr.net/npm/bignumber.js@' + base + '/dist/bignumber.js',
+        '../dist/bignumber.js'
+      ].map((url) => new URL(url, location.href).href);
+
+      results.textContent = navigator.userAgent + '\n\n' + formatHeading(base) + '\n';
+      try {
+        for (const name of names.length ? names : Object.keys(OPERATIONS)) {
+          for (const size of sizes) {
+            const line = await compare((isReversed) => repeat(urls, isReversed, name, size), name, size, base);
+
+            // Stop if it has been started again.
+            if (id != run) return;
+            results.textContent += line + '\n';
+          }
+        }
+        results.textContent += '\nFinished';
+      } catch (e) {
+        if (id == run) results.textContent += '\n' + e.message;
+      }
+    }
+
+    $('digits').value = DEFAULT_DIGITS;
+    $('start').onclick = start;
+  </script>
+</body>
+</html>

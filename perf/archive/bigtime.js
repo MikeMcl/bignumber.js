@@ -5,7 +5,7 @@ var arg, i, j, max, method, methodIndex, decimalPlaces, rounding, reps, start,
     bnM, bnT, bnR, bnRs,
     args = process.argv.splice(2),
     BigDecimal = require('./lib/bigdecimal_GWT/bigdecimal').BigDecimal,
-    BigNumber = require('..'),
+    BigNumber = require('../..'),
     bdMs = ['add', 'subtract', 'multiply', 'divide', 'remainder',
             'compareTo', 'pow', 'negate', 'abs'],
     bnMs1 = ['plus', 'minus', 'multipliedBy', 'dividedBy', 'modulo',
@@ -132,7 +132,7 @@ if (arg = args[0], typeof arg != 'undefined' && !isFinite(arg) &&
             '  (pow: ' + DEFAULT_POW_MAX_DIGITS + ')' +
             '\n\t\t DECIMAL PLACES: ' + DEFAULT_PLACES + '\n' +
             '\n E.g.   node bigtime\n\tnode bigtime minus\n\tnode bigtime add 100000' +
-            '\n\tnode bigtime times 20000 100\n\tnode bigtime div 100000 50 20' +
+            '\n\tnode bigtime multipliedBy 20000 100\n\tnode bigtime div 100000 50 20' +
             '\n\tnode bigtime 9000\n\tnode bigtime 1000000 20\n' +
             '\n To show memory usage, include an argument m or -m' +
             '\n E.g.   node bigtime m add');
