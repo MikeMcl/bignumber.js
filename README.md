@@ -38,6 +38,8 @@ It also has fewer configuration options than this library, and does not allow `N
 
 See also [decimal.js](https://github.com/MikeMcl/decimal.js/), which among other things adds support for non-integer powers, and performs all operations to a specified number of significant digits.
 
+There is also an ESLint plugin, [eslint-plugin-big-number-rules](https://github.com/shuckster/eslint-plugin-big-number-rules), which finds arithmetic that uses JavaScript numbers and suggests the *bignumber.js* equivalent.
+
 ## Build
 
 *bignumber.js* is the single source file, and *bignumber.d.ts* contains the type declarations for it. The build script, *build.js*, creates targeted builds in a *dist* directory for ES module, CommonJS, and browser usage.
