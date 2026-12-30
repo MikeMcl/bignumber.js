@@ -1862,19 +1862,17 @@ function clone(configObject) {
 
   /*
    * Return the result of f, which is called with no limit on exponents, after applying RANGE to it.
+   * f must not throw, as RANGE would not be restored.
    */
   function ignoreRange(f) {
     var y,
       maxE = MAX_EXP,
       minE = MIN_EXP;
 
-    try {
-      MIN_EXP = -(MAX_EXP = 1 / 0);
-      y = f(maxE, minE);
-    } finally {
-      MAX_EXP = maxE;
-      MIN_EXP = minE;
-    }
+    MIN_EXP = -(MAX_EXP = 1 / 0);
+    y = f(maxE, minE);
+    MAX_EXP = maxE;
+    MIN_EXP = minE;
 
     return new BigNumber(y);
   }
