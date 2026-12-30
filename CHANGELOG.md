@@ -1,3 +1,9 @@
+#### 11.3.0
+
+* Unreleased
+* #268 Add `naturalExponential` (`exp`) and `naturalLogarithm` (`ln`) methods.
+* #268 `exponentiatedBy`: support non-integer exponents. Previously, an exception was thrown. It still is if a modulus is specified.
+
 #### 11.2.0
 
 * 30/12/26

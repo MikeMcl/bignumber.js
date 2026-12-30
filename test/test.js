@@ -21,6 +21,8 @@ console.log('\n Testing bignumber.js\n');
   'minus',
   'modulo',
   'multipliedBy',
+  'naturalExponential',
+  'naturalLogarithm',
   'negated',
   'isMethods',
   'plus',

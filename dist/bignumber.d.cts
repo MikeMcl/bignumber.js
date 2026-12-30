@@ -40,7 +40,7 @@ declare namespace BigNumber {
      *
      * The maximum number of decimal places of the result of operations involving division, i.e.
      * division, square root and base conversion operations, and exponentiation when the exponent is
-     * negative.
+     * negative or not an integer. Also of the natural exponential and logarithm.
      *
      * ```ts
      * BigNumber.config({ DECIMAL_PLACES: 5 })
@@ -227,11 +227,11 @@ declare namespace BigNumber {
      * An integer, 0 to 1e+9. Default value: 0.
      *
      * The maximum precision, i.e. number of significant digits, of the result of the power operation
-     * - unless a modulus is specified.
+     * - unless a modulus is specified - and of the natural exponential.
      *
      * If set to 0, the number of significant digits will not be limited.
      *
-     * See `exponentiatedBy`.
+     * See `exponentiatedBy` and `naturalExponential`.
      *
      * ```ts
      * BigNumber.config({ POW_PRECISION: 100 })
@@ -662,8 +662,10 @@ declare class BigNumber implements BigNumber.Instance {
    * Returns a BigNumber whose value is the value of this BigNumber exponentiated by `n`, i.e.
    * raised to the power `n`, and optionally modulo a modulus `m`.
    *
-   * If `n` is negative the result is rounded according to the current `DECIMAL_PLACES` and
-   * `ROUNDING_MODE` settings.
+   * If `n` is negative or not an integer the result is rounded according to the current
+   * `DECIMAL_PLACES` and `ROUNDING_MODE` settings.
+   *
+   * If `n` is not an integer and this BigNumber is negative, the result is `NaN`.
    *
    * As the number of digits of the result of the power operation can grow so large so quickly,
    * e.g. 123.456**10000 has over 50000 digits, the number of significant digits calculated is
@@ -677,16 +679,17 @@ declare class BigNumber implements BigNumber.Instance {
    * positive, then a fast modular exponentiation algorithm is used, otherwise the operation will
    * be performed as `x.exponentiatedBy(n).modulo(m)` with a `POW_PRECISION` of 0.
    *
-   * Throws if `n` is not an integer.
+   * Throws if `m` is specified and `n` is not an integer.
    *
    * ```ts
    * Math.pow(0.7, 2)                    // 0.48999999999999994
    * x = new BigNumber(0.7)
    * x.exponentiatedBy(2)                // '0.49'
    * BigNumber(3).exponentiatedBy(-2)    // '0.11111111111111111111'
+   * BigNumber(8).exponentiatedBy(1.5)   // '22.62741699796952078083'
    * ```
    *
-   * @param n The exponent, an integer.
+   * @param n The exponent, an integer if `m` is specified.
    * @param [m] The modulus.
    */
   exponentiatedBy(n: BigNumber.Value, m?: BigNumber.Value): BigNumber;
@@ -696,8 +699,10 @@ declare class BigNumber implements BigNumber.Instance {
    * Returns a BigNumber whose value is the value of this BigNumber exponentiated by `n`, i.e.
    * raised to the power `n`, and optionally modulo a modulus `m`.
    *
-   * If `n` is negative the result is rounded according to the current `DECIMAL_PLACES` and
-   * `ROUNDING_MODE` settings.
+   * If `n` is negative or not an integer the result is rounded according to the current
+   * `DECIMAL_PLACES` and `ROUNDING_MODE` settings.
+   *
+   * If `n` is not an integer and this BigNumber is negative, the result is `NaN`.
    *
    * As the number of digits of the result of the power operation can grow so large so quickly,
    * e.g. 123.456**10000 has over 50000 digits, the number of significant digits calculated is
@@ -711,16 +716,17 @@ declare class BigNumber implements BigNumber.Instance {
    * positive, then a fast modular exponentiation algorithm is used, otherwise the operation will
    * be performed as `x.pow(n).modulo(m)` with a `POW_PRECISION` of 0.
    *
-   * Throws if `n` is not an integer.
+   * Throws if `m` is specified and `n` is not an integer.
    *
    * ```ts
    * Math.pow(0.7, 2)                   // 0.48999999999999994
    * x = new BigNumber(0.7)
    * x.pow(2)                           // '0.49'
    * BigNumber(3).pow(-2)               // '0.11111111111111111111'
+   * BigNumber(8).pow(1.5)              // '22.62741699796952078083'
    * ```
    *
-   * @param n The exponent, an integer.
+   * @param n The exponent, an integer if `m` is specified.
    * @param [m] The modulus.
    */
   pow(n: BigNumber.Value, m?: BigNumber.Value): BigNumber;
@@ -1118,6 +1124,78 @@ declare class BigNumber implements BigNumber.Instance {
    */
   times(n: BigNumber.Value): BigNumber;
   times(n: string, base: number): BigNumber;
+
+  /**
+   * Returns a BigNumber whose value is the natural exponential of the value of this BigNumber, i.e.
+   * the base of the natural logarithm, *e*, raised to that power, rounded according to the current
+   * `DECIMAL_PLACES` and `ROUNDING_MODE` settings.
+   *
+   * If `POW_PRECISION` is not 0, the result is instead rounded to that number of significant digits.
+   *
+   * The return value will be correctly rounded, i.e. rounded as if the result was first calculated
+   * to an infinite number of correct digits before rounding.
+   *
+   * All the digits of the integer part of the result are calculated unless limited by
+   * `POW_PRECISION`, so this method will be very slow if the value is more than a few thousand.
+   *
+   * ```ts
+   * x = new BigNumber(1)
+   * x.naturalExponential()         // '2.71828182845904523536'
+   * ```
+   */
+  naturalExponential(): BigNumber;
+
+  /**
+   * Returns a BigNumber whose value is the natural exponential of the value of this BigNumber, i.e.
+   * the base of the natural logarithm, *e*, raised to that power, rounded according to the current
+   * `DECIMAL_PLACES` and `ROUNDING_MODE` settings.
+   *
+   * If `POW_PRECISION` is not 0, the result is instead rounded to that number of significant digits.
+   *
+   * The return value will be correctly rounded, i.e. rounded as if the result was first calculated
+   * to an infinite number of correct digits before rounding.
+   *
+   * All the digits of the integer part of the result are calculated unless limited by
+   * `POW_PRECISION`, so this method will be very slow if the value is more than a few thousand.
+   *
+   * ```ts
+   * x = new BigNumber(1)
+   * x.exp()                        // '2.71828182845904523536'
+   * ```
+   */
+  exp(): BigNumber;
+
+  /**
+   * Returns a BigNumber whose value is the natural logarithm of the value of this BigNumber, rounded
+   * according to the current `DECIMAL_PLACES` and `ROUNDING_MODE` settings.
+   *
+   * The return value will be correctly rounded, i.e. rounded as if the result was first calculated
+   * to an infinite number of correct digits before rounding.
+   *
+   * The natural logarithm of a negative number is `NaN`, and of zero is `-Infinity`.
+   *
+   * ```ts
+   * x = new BigNumber(10)
+   * x.naturalLogarithm()           // '2.30258509299404568402'
+   * ```
+   */
+  naturalLogarithm(): BigNumber;
+
+  /**
+   * Returns a BigNumber whose value is the natural logarithm of the value of this BigNumber, rounded
+   * according to the current `DECIMAL_PLACES` and `ROUNDING_MODE` settings.
+   *
+   * The return value will be correctly rounded, i.e. rounded as if the result was first calculated
+   * to an infinite number of correct digits before rounding.
+   *
+   * The natural logarithm of a negative number is `NaN`, and of zero is `-Infinity`.
+   *
+   * ```ts
+   * x = new BigNumber(10)
+   * x.ln()                         // '2.30258509299404568402'
+   * ```
+   */
+  ln(): BigNumber;
 
   /**
    * Returns a BigNumber whose value is the value of this BigNumber negated, i.e. multiplied by -1.

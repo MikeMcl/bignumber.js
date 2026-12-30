@@ -28,6 +28,8 @@
  *      minus                           |
  *      modulo                   mod    |
  *      multipliedBy             times  |
+ *      naturalExponential       exp    |
+ *      naturalLogarithm         ln     |
  *      negated                         |
  *      plus                            |
  *      precision                sd     |
@@ -53,6 +55,7 @@ var
   isNumeric = /^-?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i,
   mathceil = Math.ceil,
   mathfloor = Math.floor,
+  mathmax = Math.max,
 
   bignumberError = '[BigNumber Error] ',
 
@@ -148,7 +151,8 @@ function clone(configObject) {
     // Although the other rounding modes can also be used, they may not give useful results.
     MODULO_MODE = 1,                         // 0 to 9
 
-    // The maximum number of significant digits of the result of the exponentiatedBy operation.
+    // The maximum number of significant digits of the result of the exponentiatedBy and
+    // naturalExponential operations.
     // If POW_PRECISION is 0, there will be unlimited significant digits.
     POW_PRECISION = 0,                       // 0 to MAX
 
@@ -1735,6 +1739,146 @@ function clone(configObject) {
   }
 
 
+  /*
+   * Return e**x to at least sd significant digits. x is finite.
+   */
+  function expSeries(x, sd) {
+    var i, t,
+      y = t = ONE,
+
+      // Divide x by 10**k so that the Taylor series converges quickly.
+      k = mathmax(0, x.e + 1 + mathceil(Math.sqrt(sd) / 5));
+
+    sd += k + 5;
+    x = div(x, new BigNumber('1e' + k), sd, 1);
+
+    for (i = 1; t.c[0]; i++) {
+      t = div(t.times(x), new BigNumber(i), sd, 1);
+      y = y.plus(t);
+    }
+
+    // Raise y to the power 10**k.
+    for (; k--;) {
+      t = round(y.times(y), sd, 1);
+      t = round(t.times(t), sd, 1);
+      y = round(y.times(t), sd, 1);
+      y = round(y.times(y), sd, 1);
+    }
+
+    return y;
+  }
+
+
+  /*
+   * Return the natural logarithm of x to at least sd significant digits.
+   * x is finite, > 0 and != 1.
+   */
+  function lnSeries(x, sd) {
+    var t,
+
+      // The number of correct decimal places of the initial estimate, y.
+      n = 15 - ('' + x.e).length,
+      y = new BigNumber('' +
+        (Math.log('.' + coeffToString(x.c).slice(0, 17)) + (x.e + 1) * Math.LN10));
+
+    // The closer x is to 1, the closer its logarithm is to 0, and the more decimal places needed.
+    sd += 5 + mathmax(0, -x.minus(ONE).e);
+    x = round(new BigNumber(x), sd + 5, 1);
+
+    // Halley's method. Each iteration triples the number of correct decimal places.
+    do {
+      n = Math.min(n * 3, sd);
+      t = expSeries(y, n + 9);
+      y = y.plus(div(x.minus(t).times(2), x.plus(t), n, 1));
+    } while (n < sd);
+
+    return y;
+  }
+
+
+  /*
+   * Round y, which may be modified, to sd significant digits, or to DECIMAL_PLACES if sd is 0.
+   */
+  function roundResult(y, sd) {
+    return round(y, sd || y.e + 1 + DECIMAL_PLACES, ROUNDING_MODE);
+  }
+
+
+  /*
+   * Return the value calculated by f, correctly rounded as by roundResult.
+   *
+   * f(n) returns the value to at least n significant digits, and e is its estimated exponent.
+   * If more than max extra digits do not decide the rounding, then the value must be exact.
+   */
+  function roundCorrectly(f, e, sd, max) {
+    var n, t, y, z,
+      extra = 5;
+
+    for (; ;) {
+      n = (sd || mathmax(0, e + 1 + DECIMAL_PLACES)) + extra;
+      y = f(n);
+      t = new BigNumber('1e' + (y.e - n + 2));
+      z = roundResult(y.plus(t), sd);
+      if (z.eq(roundResult(y.minus(t), sd))) return z;
+      if (extra == max) return roundResult(round(y, n - 3, 4), sd);
+      extra = Math.min(extra * 3, max);
+    }
+  }
+
+
+  /*
+   * Return x**n, or e**n if x is null, correctly rounded to POW_PRECISION, or to DECIMAL_PLACES if
+   * POW_PRECISION is 0.
+   *
+   * n is finite and not 0. x is finite, > 0 and != 1, and n is not an integer, or x is null.
+   */
+  function realPow(x, n) {
+    return ignoreRange(function (maxE, minE) {
+      var sd = POW_PRECISION,
+        places = (sd || DECIMAL_PLACES) + 3,
+        y = x ? lnSeries(x, 9).times(n) : n,
+        e = mathfloor(y.s * toExponential(coeffToString(y.c), y.e) * Math.LOG10E),
+        max = x ? places + (x.c.length + n.c.length) * LOG_BASE + 30 : 1 / 0;
+
+      if (e > maxE + 1) return new BigNumber(1 / 0);
+
+      // If the result is too close to 0 or 1 to affect the rounding, use a simpler value.
+      if (e < (sd ? minE - 1 : -places)) {
+        y = new BigNumber(sd ? 0 : '1e-' + places);
+      } else if (y.e < -places) {
+        y = ONE.plus(new BigNumber(y.s + 'e-' + places));
+      } else {
+        places = mathmax(0, y.e) + 3;
+        return roundCorrectly(function (d) {
+          return expSeries(x ? lnSeries(x, d + places).times(n) : n, d);
+        }, e, sd, max);
+      }
+
+      return roundResult(y, sd);
+    });
+  }
+
+
+  /*
+   * Return the result of f, which is called with no limit on exponents, after applying RANGE to it.
+   */
+  function ignoreRange(f) {
+    var y,
+      maxE = MAX_EXP,
+      minE = MIN_EXP;
+
+    try {
+      MIN_EXP = -(MAX_EXP = 1 / 0);
+      y = f(maxE, minE);
+    } finally {
+      MAX_EXP = maxE;
+      MIN_EXP = minE;
+    }
+
+    return new BigNumber(y);
+  }
+
+
   // PROTOTYPE/INSTANCE METHODS
 
 
@@ -1833,13 +1977,13 @@ function clone(configObject) {
    * Return a BigNumber whose value is the value of this BigNumber exponentiated by n.
    *
    * If m is present, return the result modulo m.
-   * If n is negative round according to DECIMAL_PLACES and ROUNDING_MODE.
+   * If n is negative or not an integer round according to DECIMAL_PLACES and ROUNDING_MODE.
    * If POW_PRECISION is non-zero and m is not present, round to POW_PRECISION using ROUNDING_MODE.
    *
    * The modular power operation works efficiently when x, n, and m are integers, otherwise it
    * is equivalent to calculating x.exponentiatedBy(n).modulo(m) with a POW_PRECISION of 0.
    *
-   * n {number|string|BigNumber} The exponent. An integer.
+   * n {number|string|BigNumber} The exponent. An integer if m is present.
    * [m] {number|string|BigNumber} The modulus.
    *
    * '[BigNumber Error] Exponent not an integer: {n}'
@@ -1850,10 +1994,16 @@ function clone(configObject) {
 
     n = new BigNumber(n);
 
-    // Allow NaN and ±Infinity, but not other non-integers.
     if (n.c && !n.isInteger()) {
-      throw Error
-        (bignumberError + 'Exponent not an integer: ' + valueOf(n));
+      if (m != null) {
+        throw Error
+          (bignumberError + 'Exponent not an integer: ' + valueOf(n));
+      }
+
+      // If x is NaN, ±Infinity, ±0, 1 or negative, only the sign of n affects the result.
+      return x.s > 0 && x.c && x.c[0] && !x.eq(ONE)
+        ? realPow(x, n)
+        : new BigNumber(Math.pow(x.c && x.c[0] ? x.s : +valueOf(x), n.s / 2));
     }
 
     if (m != null) m = new BigNumber(m);
@@ -2247,7 +2397,7 @@ function clone(configObject) {
 
 
   function modulo(x, y, mode) {
-    var q, s, minExp, maxExp;
+    var z;
 
     // Return NaN if x is Infinity or NaN, or y is NaN or zero.
     if (!x.c || !y.s || y.c && !y.c[0]) {
@@ -2259,37 +2409,20 @@ function clone(configObject) {
     }
 
     // The quotient, and the product of the quotient and y, may be outside the exponent range even
-    // when x, y and the remainder are not, so do not limit the exponent while calculating them.
-    minExp = MIN_EXP;
-    maxExp = MAX_EXP;
-    MIN_EXP = -1 / 0;
-    MAX_EXP = 1 / 0;
-
-    if (mode == 9) {
+    // when x, y and the remainder are not.
+    z = ignoreRange(function () {
 
       // Euclidian division: q = sign(y) * floor(x / abs(y))
       // r = x - qy    where  0 <= r < abs(y)
-      s = y.s;
-      y.s = 1;
-      q = div(x, y, 0, 3);
-      y.s = s;
-      q.s *= s;
-    } else {
-      q = div(x, y, 0, mode);
-    }
-
-    y = x.minus(q.times(y));
-
-    MIN_EXP = minExp;
-    MAX_EXP = maxExp;
-
-    // Check the remainder against the exponent range.
-    y = new BigNumber(y);
+      var q = div(x, mode == 9 ? y.abs() : y, 0, mode == 9 ? 3 : mode);
+      if (mode == 9) q.s *= y.s;
+      return x.minus(q.times(y));
+    });
 
     // To match JavaScript %, ensure sign of zero is sign of dividend.
-    if (!y.c[0] && mode == 1) y.s = x.s;
+    if (!z.c[0] && mode == 1) z.s = x.s;
 
-    return y;
+    return z;
   }
 
 
@@ -2388,6 +2521,37 @@ function clone(configObject) {
     }
 
     return normalise(y, zc, e);
+  };
+
+
+  /*
+   * Return a new BigNumber whose value is the natural exponential of the value of this BigNumber,
+   * i.e. e raised to that power, rounded according to DECIMAL_PLACES and ROUNDING_MODE.
+   * If POW_PRECISION is non-zero, round to POW_PRECISION using ROUNDING_MODE.
+   */
+  P.naturalExponential = P.exp = function () {
+
+    // exp(NaN) = NaN, exp(Infinity) = Infinity, exp(-Infinity) = 0, exp(±0) = 1
+    return this.c && this.c[0] ? realPow(null, this) : new BigNumber(Math.exp(+valueOf(this)));
+  };
+
+
+  /*
+   * Return a new BigNumber whose value is the natural logarithm of the value of this BigNumber,
+   * rounded according to DECIMAL_PLACES and ROUNDING_MODE.
+   */
+  P.naturalLogarithm = P.ln = function () {
+    var x = this;
+
+    // ln(NaN) = NaN, ln(Infinity) = Infinity, ln(±0) = -Infinity, ln(<0) = NaN, ln(1) = 0
+    if (!x.c || !x.c[0]) return new BigNumber(Math.log(+valueOf(x)));
+    if (x.s < 0 || x.eq(ONE)) return new BigNumber(x.s < 0 ? NaN : 0);
+
+    return ignoreRange(function () {
+      return roundCorrectly(function (d) {
+        return lnSeries(x, d);
+      }, ('' + x.e * 3).length - 1, 0, 1 / 0);
+    });
   };
 
 

@@ -22,9 +22,10 @@ A JavaScript library for arbitrary-precision decimal and non-decimal arithmetic.
 - Integers and decimals
 - Simple API but full-featured
 - Faster, smaller, and perhaps easier to use than JavaScript versions of Java's BigDecimal
-- 8 KB minified and gzipped
+- Less than 10 KB minified and gzipped
 - Replicates the `toExponential`, `toFixed`, `toPrecision` and `toString` methods of JavaScript's Number type
-- Includes a `toFraction` and a correctly-rounded `squareRoot` method
+- Includes a `toFraction` method, and correctly-rounded `squareRoot`, `naturalExponential` and `naturalLogarithm` methods
+- Supports non-integer powers
 - Supports cryptographically-secure pseudo-random number generation
 - No dependencies
 - Wide platform compatibility: uses JavaScript 1.5 (ECMAScript 3) features only
@@ -36,7 +37,7 @@ If a smaller and simpler library is required see [big.js](https://github.com/Mik
 It's less than half the size but only works with decimal numbers and only has half the methods.
 It also has fewer configuration options than this library, and does not allow `NaN` or `Infinity`.
 
-See also [decimal.js](https://github.com/MikeMcl/decimal.js/), which among other things adds support for non-integer powers, and performs all operations to a specified number of significant digits.
+See also [decimal.js](https://github.com/MikeMcl/decimal.js/), which among other things adds trigonometric functions, and performs all operations to a specified number of significant digits.
 
 There is also an ESLint plugin, [eslint-plugin-big-number-rules](https://github.com/shuckster/eslint-plugin-big-number-rules), which finds arithmetic that uses JavaScript numbers and suggests the *bignumber.js* equivalent.
 
@@ -236,7 +237,7 @@ y.toFormat({
 })                                  // "€1.234.567,90"
 ```
 
-The maximum number of decimal places of the result of an operation involving division (i.e. a division, square root, base conversion or negative power operation) is set using the `set` or `config` method of the `BigNumber` constructor.
+The maximum number of decimal places of the result of an operation involving division (i.e. a division, square root, base conversion, or negative or non-integer power operation) is set using the `set` or `config` method of the `BigNumber` constructor.
 
 The other arithmetic operations always give the exact result.
 
