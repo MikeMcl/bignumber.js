@@ -1,8 +1,8 @@
 /*
- *      bignumber.js v11.1.5
+ *      bignumber.js v11.2.0
  *      A JavaScript library for arbitrary-precision arithmetic.
  *      https://github.com/MikeMcl/bignumber.js
- *      Copyright (c) 2026 Michael Mclaughlin <M8ch88l@gmail.com>
+ *      Copyright (c) Michael Mclaughlin <M8ch88l@gmail.com>
  *      MIT Licensed.
  *
  *      BigNumber.prototype methods     |  BigNumber methods
@@ -652,7 +652,8 @@ function clone(configObject) {
       if (n < 0 || n >= BASE || n !== mathfloor(n)) return false;
     }
 
-    // Last element cannot be zero, unless it is the only element. n is undefined if c is empty.
+    // Last element cannot be zero, unless it is the only element.
+    // n is undefined if c is empty.
     return !!n;
   };
 

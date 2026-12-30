@@ -1,3 +1,25 @@
+#### 11.2.0
+
+* 30/12/26
+* [BUGFIX] #412 `toString`: fix rounding for odd bases.
+* [BUGFIX] #414 `toFixed`: fix zero being rounded up to a power of ten if `dp` is negative.
+* [BUGFIX] #416 `toFormat`: treat `$` in `fractionGroupSeparator` literally.
+* [BUGFIX] #417 `sum`: return `-0` if all the arguments are `-0`.
+* [BUGFIX] #420 `toFraction`: fix infinite loop if `ROUNDING_MODE` is `ROUND_FLOOR`.
+* [BUGFIX] #423 `toExponential`, `toFixed`, `toFormat`, `toPrecision` and `toBigInt`: don't throw if rounding takes the value beyond `RANGE`.
+* [BUGFIX] #424 `modulo`: don't throw if the quotient is outside `RANGE`.
+* [BUGFIX] #426 `exponentiatedBy`: fix the result, or its sign if zero, for some values of `MODULO_MODE` if a modulus is specified.
+* [BUGFIX] #427 `fromFormat`: don't throw if the suffix is absent and is one character longer than the string.
+* [BUGFIX] #429 `shiftedBy`: apply `RANGE` to the result only, not to the power of ten.
+* [BUGFIX] `toFormat` and `fromFormat`: use the value in `FORMAT` for any option that is `undefined`.
+* Check the `c`, `e` and `s` properties of BigNumber-like objects passed to the constructor. Previously, an object parsed from untrusted JSON could cause a method to never return.
+    An invalid object now throws, or gives `NaN` if `STRICT` is `false`.
+* #411 `toFormat`: don't group digits if `groupSize` is `0` and `secondaryGroupSize` is not.
+* `toFormat`: if `dp` is `[min, max]`, remove any trailing zeros left by rounding, e.g. `1.99999` with `[0, 2]` is now `'2'` not `'2.00'`.
+* #418 Speed up the comparison methods by not copying BigNumber arguments.
+* #343 Add a link to *eslint-plugin-big-number-rules* to the README.
+* Add tests against exact BigInt calculations, `npm run test:exact`, and exit with a failing status if any test fails.
+
 #### 11.1.5
 
 * 05/07/26
