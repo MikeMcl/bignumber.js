@@ -43,6 +43,8 @@ Test('isBigNumber', function () {
     t(false, {c: [1], e: 1, s: null, _isBigNumber: true});
     t(false, {c: [1], e: null, s: null, _isBigNumber: true});
 
+    t(false, {c: [], e: 0, s: 1, _isBigNumber: true});
+    t(false, {c: [], e: 8, s: 1, _isBigNumber: true});
     t(false, {c: [0, 1], e: 0, s: 1, _isBigNumber: true});
     t(false, {c: [0, 0], e: 0, s: 1, _isBigNumber: true});
     t(false, {c: [0, 0, 1], e: 0, s: 1, _isBigNumber: true});

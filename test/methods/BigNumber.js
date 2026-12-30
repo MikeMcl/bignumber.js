@@ -235,22 +235,22 @@ Test('bigNumber', function () {
 
     t('99999999999999.123456789876543', new BigNumber({ s: 1, e: 13, c: [99999999999999, 12345678987654, 30000000000000], _isBigNumber: true }));
 
-    t('9999999.9999999123456789876543', new BigNumber({ s: 1, e: 6, c: [99999999999999, 12345678987654, 30000000000000], _isBigNumber: true }));  // malformed
-    t('9999999.9999999123456789876543', new BigNumber({ s: 1, e: 6, c: [9999999999999, 91234567898765, 43000000000000], _isBigNumber: true }));  // malformed
-    t('9999999.9999999123456789876543', new BigNumber({ s: 1, e: 6, c: [999999999999, 99123456789876, 54300000000000], _isBigNumber: true }));  // malformed
-    t('9999999.9999999123456789876543', new BigNumber({ s: 1, e: 6, c: [99999999999, 99912345678987, 65430000000000], _isBigNumber: true }));  // malformed
-    t('9999999.9999999123456789876543', new BigNumber({ s: 1, e: 6, c: [9999999999, 99991234567898, 76543000000000], _isBigNumber: true }));  // malformed
-    t('9999999.9999999123456789876543', new BigNumber({ s: 1, e: 6, c: [999999999, 99999123456789, 87654300000000], _isBigNumber: true }));  // malformed
-    t('9999999.9999999123456789876543', new BigNumber({ s: 1, e: 6, c: [99999999, 99999912345678, 98765430000000], _isBigNumber: true }));  // malformed
+    tx(function () { new BigNumber({ s: 1, e: 6, c: [99999999999999, 12345678987654, 30000000000000], _isBigNumber: true }); });  // malformed
+    tx(function () { new BigNumber({ s: 1, e: 6, c: [9999999999999, 91234567898765, 43000000000000], _isBigNumber: true }); });  // malformed
+    tx(function () { new BigNumber({ s: 1, e: 6, c: [999999999999, 99123456789876, 54300000000000], _isBigNumber: true }); });  // malformed
+    tx(function () { new BigNumber({ s: 1, e: 6, c: [99999999999, 99912345678987, 65430000000000], _isBigNumber: true }); });  // malformed
+    tx(function () { new BigNumber({ s: 1, e: 6, c: [9999999999, 99991234567898, 76543000000000], _isBigNumber: true }); });  // malformed
+    tx(function () { new BigNumber({ s: 1, e: 6, c: [999999999, 99999123456789, 87654300000000], _isBigNumber: true }); });  // malformed
+    tx(function () { new BigNumber({ s: 1, e: 6, c: [99999999, 99999912345678, 98765430000000], _isBigNumber: true }); });  // malformed
 
     t('9999999.9999999123456789876543', new BigNumber({ s: 1, e: 6, c: [9999999, 99999991234567, 89876543000000], _isBigNumber: true }));  // well-formed
 
-    t('9999999.9999999123456789876543', new BigNumber({ s: 1, e: 6, c: [999999, 99999999123456, 78987654300000], _isBigNumber: true }));  // malformed
-    t('9999999.9999999123456789876543', new BigNumber({ s: 1, e: 6, c: [99999, 99999999912345, 67898765430000], _isBigNumber: true }));  // malformed
-    t('9999999.9999999123456789876543', new BigNumber({ s: 1, e: 6, c: [9999, 99999999991234, 56789876543000], _isBigNumber: true }));  // malformed
-    t('9999999.9999999123456789876543', new BigNumber({ s: 1, e: 6, c: [999, 99999999999123, 45678987654300], _isBigNumber: true }));  // malformed
-    t('9999999.9999999123456789876543', new BigNumber({ s: 1, e: 6, c: [99, 99999999999912, 34567898765430], _isBigNumber: true }));  // malformed
-    t('9999999.9999999123456789876543', new BigNumber({ s: 1, e: 6, c: [9, 99999999999991, 23456789876543], _isBigNumber: true }));  // malformed
+    tx(function () { new BigNumber({ s: 1, e: 6, c: [999999, 99999999123456, 78987654300000], _isBigNumber: true }); });  // malformed
+    tx(function () { new BigNumber({ s: 1, e: 6, c: [99999, 99999999912345, 67898765430000], _isBigNumber: true }); });  // malformed
+    tx(function () { new BigNumber({ s: 1, e: 6, c: [9999, 99999999991234, 56789876543000], _isBigNumber: true }); });  // malformed
+    tx(function () { new BigNumber({ s: 1, e: 6, c: [999, 99999999999123, 45678987654300], _isBigNumber: true }); });  // malformed
+    tx(function () { new BigNumber({ s: 1, e: 6, c: [99, 99999999999912, 34567898765430], _isBigNumber: true }); });  // malformed
+    tx(function () { new BigNumber({ s: 1, e: 6, c: [9, 99999999999991, 23456789876543], _isBigNumber: true }); });  // malformed
 
     t('9999999999999912345678.9876543', new BigNumber({ s: 1, e: 21, c: [99999999, 99999912345678, 98765430000000], _isBigNumber: true }));  // well-formed
 
@@ -259,7 +259,33 @@ Test('bigNumber', function () {
 
     t('NaN', new BigNumber({ s: null, e: null, c: null, _isBigNumber: true }))
     t('Infinity', new BigNumber({ s: 1, e: null, c: null, _isBigNumber: true }))
-    t('-Infinity', new BigNumber({ s: -1, e: null, c: null, _isBigNumber: true }))
+    t('-Infinity', new BigNumber({ s: -1, e: null, c: null, _isBigNumber: true }));
+
+    // Objects with an _isBigNumber property that are not valid, e.g. from untrusted JSON.
+    [
+        '{"s":1,"e":0,"c":["<b>"],"_isBigNumber":true}',
+        '{"s":1,"e":0,"c":["1"],"_isBigNumber":true}',
+        '{"s":1,"e":0,"c":[null],"_isBigNumber":true}',
+        '{"s":1,"e":0,"c":[1.5],"_isBigNumber":true}',
+        '{"s":1,"e":0,"c":[-1],"_isBigNumber":true}',
+        '{"s":1,"e":0,"c":[],"_isBigNumber":true}',
+        '{"s":1,"e":8,"c":[],"_isBigNumber":true}',
+        '{"s":1,"e":0,"c":"1","_isBigNumber":true}',
+        '{"s":"<b>","e":0,"c":[1],"_isBigNumber":true}',
+        '{"s":1,"e":"0","c":[1],"_isBigNumber":true}',
+        '{"s":1,"e":1e10,"c":[100000],"_isBigNumber":true}',
+        '{"_isBigNumber":true}'
+    ].forEach(function (json) {
+        tx(function () { new BigNumber(JSON.parse(json)); });
+        tx(function () { new BigNumber(1).plus(JSON.parse(json)); });
+        BigNumber.config({ STRICT: false });
+        t('NaN', new BigNumber(JSON.parse(json)));
+        BigNumber.config({ STRICT: true });
+    });
+
+    // From another BigNumber constructor.
+    t('-1.5', new BigNumber(new (BigNumber.clone())('-1.5')));
+    t('1.5', new BigNumber(JSON.parse('{"s":1,"e":0,"c":[1,50000000000000],"_isBigNumber":true}')));
 
     // Base-conversion tests
 

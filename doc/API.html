@@ -277,7 +277,9 @@ new BigNumber('9', 2)           // '[BigNumber Error] Not a base 2 number: 9'</p
       In advanced usage, a BigNumber can also be created from a plain object with <code>c</code>,
       <code>e</code> and <code>s</code> properties, representing its coefficient, exponent and
       sign respectively, if an <code>_isBigNumber</code> property with the value <code>true</code>
-      is also present.
+      is also present. The values of the
+      properties are checked, and an object that is not valid is handled in the same way as any other
+      invalid value.
     </p>
     <pre>new BigNumber({ s: 1, e: 2, c: [ 777, 12300000000000 ], _isBigNumber: true })    // '777.123'</pre>
     <p>

@@ -456,6 +456,8 @@ declare class BigNumber implements BigNumber.Instance {
    * In advanced usage, a BigNumber can also be created from a plain object with `c`, `e` and `s`
    * properties, representing its coefficient, exponent and sign respectively, if an `_isBigNumber`
    * property with the value `true` is also present.
+   * The values of the properties are checked, and an object that is not valid is handled in the same
+   * way as any other invalid value.
    *
    * ```ts
    * new BigNumber({ s: 1, e: 2, c: [ 777, 12300000000000 ], _isBigNumber: true })    // '777.123'

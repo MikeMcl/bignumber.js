@@ -198,7 +198,7 @@ function clone(configObject) {
 
     if (b == null) {
 
-      if (isBigNumber(v)) {
+      if (v instanceof BigNumber || t == 'object' && BigNumber.isBigNumber(v)) {
         x.s = v.s;
 
         if (!v.c || v.e > MAX_EXP) {
@@ -616,7 +616,7 @@ function clone(configObject) {
    * v {any}
    */
   BigNumber.isBigNumber = function (v) {
-    if (!isBigNumber(v)) return false;
+    if (!v || v._isBigNumber !== true) return false;
     var i, n,
       c = v.c,
       e = v.e,
@@ -653,8 +653,8 @@ function clone(configObject) {
       if (n < 0 || n >= BASE || n !== mathfloor(n)) return false;
     }
 
-    // Last element cannot be zero, unless it is the only element.
-    return n !== 0;
+    // Last element cannot be zero, unless it is the only element. n is undefined if c is empty.
+    return !!n;
   };
 
 
@@ -1491,11 +1491,6 @@ function clone(configObject) {
     }
 
     return n.s < 0 && c0 ? '-' + str : str;
-  }
-
-
-  function isBigNumber(v) {
-    return v instanceof BigNumber || !!v && v._isBigNumber === true;
   }
 
 
