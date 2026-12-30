@@ -328,6 +328,8 @@ node test/methods/toFraction
 
 For the browser, open *test/test.html*.
 
+The *test/extra* directory contains a program that compares the results of random tests with those of Python and its [mpmath](https://mpmath.org) library. See its [README](https://github.com/MikeMcl/bignumber.js/blob/main/test/extra/README.md).
+
 There are also some old programs in *perf* that still work and can be useful for testing and cross-checking results over large sets of random inputs.
 
 ### TypeScript

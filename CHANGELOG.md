@@ -3,6 +3,7 @@
 * Unreleased
 * #268 Add `naturalExponential` (`exp`) and `naturalLogarithm` (`ln`) methods.
 * #268 `exponentiatedBy`: support non-integer exponents. Previously, an exception was thrown. It still is if a modulus is specified.
+* Replace the `test:exact` script with `test:mpmath`, which compares the results of random tests with those of Python and mpmath.
 
 #### 11.2.0
 

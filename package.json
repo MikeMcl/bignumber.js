@@ -49,7 +49,7 @@
     "build": "node build.js",
     "clean": "node -e \"require('fs').rmSync('dist',{ recursive: true, force: true })\"",
     "test": "node test/test.js",
-    "test:exact": "node test/extra/exactTest.js",
+    "test:mpmath": "python3 test/extra/mpmathTest.py",
     "typecheck:cjs": "tsc -p test/typescript/tsconfig.cjs.json",
     "typecheck:esm": "tsc -p test/typescript/tsconfig.esm.json",
     "typecheck:global": "tsc -p test/typescript/tsconfig.global.json",
