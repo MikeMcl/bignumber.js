@@ -1990,7 +1990,7 @@ function clone(configObject) {
    * '[BigNumber Error] Exponent not an integer: {n}'
    */
   P.exponentiatedBy = P.pow = function (n, m) {
-    var half, i, k, maxExp, mod, more, nIsBig, nIsNeg, nIsOdd, y,
+    var half, i, k, mod, more, nIsBig, nIsNeg, nIsOdd, y,
       x = this;
 
     n = new BigNumber(n);
@@ -2030,10 +2030,8 @@ function clone(configObject) {
 
       if (!nIsNeg && x.isInteger() && m.isInteger()) {
 
-        // Intermediate values (2m for HALF_EVEN, y * x, x * x) may exceed RANGE even when
-        // x, m and the final result are within it.
-        maxExp = MAX_EXP;
-        MAX_EXP = 1 / 0;
+        // Intermediate values may be outside RANGE even when x, m and the result are not.
+        if (MAX_EXP < 1 / 0) return ignoreRange(function () { return x.pow(n, m); });
 
         // Truncate intermediate quotients to preserve the sign of the power.
         // For HALF_EVEN, reducing modulo 2m also preserves the quotient's parity at ties.
@@ -2118,7 +2116,6 @@ function clone(configObject) {
     }
 
     if (mod) {
-      MAX_EXP = maxExp;
       if (MODULO_MODE == 1) return y;
 
       // The power was non-zero, so an exact multiple gets the sign of zero from subtraction.
