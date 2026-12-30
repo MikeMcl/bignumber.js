@@ -107,11 +107,11 @@ declare namespace BigNumber {
 
     /**
      * An integer, magnitude 1 to 1e+9, or an array, [-1e+9 to -1, 1 to 1e+9].
-     * Default value: `[-1e+9, 1e+9]`.
+     * Default value: `[-1e+7, 1e+7]`.
      *
      * The exponent value(s) beyond which overflow to Infinity and underflow to zero occurs.
      *
-     * If a single number is assigned, it is the maximum exponent magnitude: values wth a positive
+     * If a single number is assigned, it is the maximum exponent magnitude: values with a positive
      * exponent of greater magnitude become Infinity and those with a negative exponent of greater
      * magnitude become zero.
      *
@@ -124,15 +124,15 @@ declare namespace BigNumber {
      * ```ts
      * BigNumber.config({ RANGE: 500 })
      * BigNumber.config().RANGE     // [ -500, 500 ]
-     * new BigNumber('9.999e499')   // '9.999e+499'
-     * new BigNumber('1e500')       // 'Infinity'
-     * new BigNumber('1e-499')      // '1e-499'
-     * new BigNumber('1e-500')      // '0'
+     * new BigNumber('9.999e500')   // '9.999e+500'
+     * new BigNumber('1e501')       // 'Infinity'
+     * new BigNumber('1e-500')      // '1e-500'
+     * new BigNumber('1e-501')      // '0'
      *
      * BigNumber.config({ RANGE: [-3, 4] })
      * new BigNumber(99999)         // '99999'      e is only 4
      * new BigNumber(100000)        // 'Infinity'   e is 5
-     * new BigNumber(0.001)         // '0.01'       e is only -3
+     * new BigNumber(0.001)         // '0.001'      e is only -3
      * new BigNumber(0.0001)        // '0'          e is -4
      * ```
      * The largest possible magnitude of a finite BigNumber is 9.999...e+1000000000.

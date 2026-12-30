@@ -429,14 +429,14 @@ BigNumber.config({ EXPONENTIAL_AT: 0 })</pre>
         <br />
         <i>number</i>[]: [ integer <code>-1e+9</code> to <code>-1</code> inclusive, integer
         <code>1</code> to <code>1e+9</code> inclusive ]<br />
-        Default value: <code>[-1e+9, 1e+9]</code>
+        Default value: <code>[-1e+7, 1e+7]</code>
       </dd>
       <dd>
         The exponent value(s) beyond which overflow to <code>Infinity</code> and underflow to
         zero occurs.
       </dd>
       <dd>
-        If a single number is assigned, it is the maximum exponent magnitude: values wth a
+        If a single number is assigned, it is the maximum exponent magnitude: values with a
         positive exponent of greater magnitude become <code>Infinity</code> and those with a
         negative exponent of greater magnitude become zero.
       <dd>
@@ -450,15 +450,15 @@ BigNumber.config({ EXPONENTIAL_AT: 0 })</pre>
       <dd>
       <pre>BigNumber.config({ RANGE: 500 })
 BigNumber.config().RANGE     // [ -500, 500 ]
-new BigNumber('9.999e499')   // '9.999e+499'
-new BigNumber('1e500')       // 'Infinity'
-new BigNumber('1e-499')      // '1e-499'
-new BigNumber('1e-500')      // '0'
+new BigNumber('9.999e500')   // '9.999e+500'
+new BigNumber('1e501')       // 'Infinity'
+new BigNumber('1e-500')      // '1e-500'
+new BigNumber('1e-501')      // '0'
 
 BigNumber.config({ RANGE: [-3, 4] })
 new BigNumber(99999)         // '99999'      e is only 4
 new BigNumber(100000)        // 'Infinity'   e is 5
-new BigNumber(0.001)         // '0.01'       e is only -3
+new BigNumber(0.001)         // '0.001'      e is only -3
 new BigNumber(0.0001)        // '0'          e is -4</pre>
       </dd>
       <dd>

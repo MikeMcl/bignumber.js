@@ -17,7 +17,7 @@ result is at, or very close to, a rounding boundary. It also checks that the arg
 
 With `--range`, each test also has a small random `RANGE`, up to 30, to check that the limits are applied to the result
 and not to any intermediate values. Only the operations that return a BigNumber are tested. There are some known
-failures, in `div`, `pow`, `powmod`, `dp` and `fromBase`.
+failures, in `div`, `pow`, `dp` and `fromBase`.
 
 Not tested: the sign of a zero, `NaN` and `Infinity` as arguments, `random`, `fromFormat`, and `pow` with an integer
 power and a non-zero `POW_PRECISION`.

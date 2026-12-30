@@ -5,6 +5,8 @@
 * #268 `exponentiatedBy`: support non-integer exponents. Previously, an exception was thrown. It still is if a modulus is specified.
 * [BUGFIX] #430 `exponentiatedBy`: fix the result being `NaN` or `±Infinity` if a modulus is specified and an intermediate value is outside `RANGE`.
 * Replace the `test:exact` script with `test:mpmath`, which compares the results of random tests with those of Python and mpmath.
+* Add a benchmark, *perf/bench.js*, and *perf/bench.html* for browsers.
+* Docs: fix the default value of `RANGE`, and its examples.
 
 #### 11.2.0
 
