@@ -179,7 +179,7 @@ b = new BigNumber('zz.9', 36)       // "1295.25"
 c = a.plus(b)                       // "1306.25"
 ```
 
-*Explicitly passing base 10 is not recommended as it will cause the slower base conversion path to be used, which is only necessary if an unconventional `ALPHABET` has been specified.* 
+*For ordinary decimal strings, omit the base to preserve all input digits. Explicitly passing base 10 uses base conversion and rounds the result according to `DECIMAL_PLACES` and `ROUNDING_MODE`. Specify it if that rounding is intended or when using a custom `ALPHABET` for base 10.* 
 
 A BigNumber is immutable in the sense that it is not changed by its methods.
 
@@ -220,7 +220,7 @@ x.toNumber()                        //  255.5
  x.toString(16)                     // "ff.8"
  ```
 
- *Again, explicitly passing base 10 is not recommended as it will cause the slower base conversion path to be used, which is only necessary if an unconventional `ALPHABET` has been specified.* 
+ *The same applies to `toString(10)`: it rounds according to `DECIMAL_PLACES` and `ROUNDING_MODE`, and uses the configured `ALPHABET`. For an exact decimal string in normal notation without a base conversion, use `toFixed()` with no arguments.* 
 
 There is a [`toFormat`](http://mikemcl.github.io/bignumber.js/#toFor) method which may be useful for internationalisation.
 
