@@ -2623,6 +2623,35 @@ Test('exponentiatedBy', function () {
 
     BigNumber.config({MODULO_MODE: 1, RANGE: 1E9});
 
+    // If digits are discarded because of POW_PRECISION the power is not exact, even if the digits
+    // that are kept end in zeros.
+    [
+        // x, n, POW_PRECISION, ROUNDING_MODE, expected
+        ['1.00000000000000000000000000000000000000001', 2, 5, 0, '1.0001'],
+        ['1.00000000000000000000000000000000000000001', 2, 5, 2, '1.0001'],
+        ['1.00000000000000000000000000000000000000001', 2, 5, 1, '1'],
+        ['1.00000000000000000000000000000000000000001', 2, 5, 4, '1'],
+        ['-1.00000000000000000000000000000000000000001', 3, 5, 0, '-1.0001'],
+        ['-1.00000000000000000000000000000000000000001', 3, 5, 3, '-1.0001'],
+        ['-1.00000000000000000000000000000000000000001', 3, 5, 2, '-1'],
+        ['1.50000000000000000000000000000000000000001', 2, 2, 5, '2.3'],
+        ['1.50000000000000000000000000000000000000001', 2, 2, 6, '2.3'],
+        ['1.50000000000000000000000000000000000000001', 2, 2, 8, '2.3'],
+
+        // Exact.
+        ['1.5', 2, 3, 0, '2.25'],
+        ['1.5', 2, 2, 5, '2.2']
+    ].forEach(function (args) {
+        BigNumber.config({POW_PRECISION: args[2], ROUNDING_MODE: args[3]});
+        t(args[4], args[0], args[1]);
+    });
+
+    // The reciprocal is slightly less than 0.5.
+    BigNumber.config({DECIMAL_PLACES: 60, POW_PRECISION: 5, ROUNDING_MODE: 1});
+    t('0.49999', '2.00000000000000000000000000000000000000001', -1);
+
+    BigNumber.config({DECIMAL_PLACES: 20, POW_PRECISION: 0, ROUNDING_MODE: 4});
+
     // Non-integer exponents.
 
     BigNumber.config({ EXPONENTIAL_AT: 1E9, RANGE: 1E7, POW_PRECISION: 0 });
