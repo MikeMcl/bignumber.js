@@ -284,6 +284,19 @@ Test('config', function () {
     t(1, BigNumber.config().FORMAT.fractionGroupSize);
     t(undefined, BigNumber.config().FORMAT.unknown);
 
+    // Mutating the FORMAT object returned by config() must not change
+    // the configuration, just as mutating the returned EXPONENTIAL_AT
+    // or RANGE arrays does not.
+    format = BigNumber.config().FORMAT;
+    format.prefix = 'EUR ';
+    format.groupSeparator = '*';
+    format.decimalSeparator = ':';
+
+    t('£1_23_45_67~8^9', x.toFormat());
+    t('£', BigNumber.config().FORMAT.prefix);
+    t('_', BigNumber.config().FORMAT.groupSeparator);
+    t('~', BigNumber.config().FORMAT.decimalSeparator);
+
     // ALPHABET
 
     BigNumber.config({ALPHABET: '0123456789abcdefghijklmnopqrstuvwxyz'});
