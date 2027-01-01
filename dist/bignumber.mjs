@@ -52,6 +52,7 @@
 
 var
   BigNumber = clone(),
+  getClass = Object.prototype.toString,
   isNumeric = /^-?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i,
   mathceil = Math.ceil,
   mathfloor = Math.floor,
@@ -77,8 +78,6 @@ var
  */
 function clone(configObject) {
   var div, convertBase,
-    basePrefix = /^(-?)0([xbo])(?=[^.])/i,
-    isInfinityOrNaN = /^-?(Infinity|NaN)$/,
     whitespaceOrPlus = /^\s*\+(?!-)|^\s+|\s+$/g,
     P = BigNumber.prototype = { constructor: BigNumber, toString: null, valueOf: null },
     ONE = new BigNumber(1),
@@ -187,11 +186,11 @@ function clone(configObject) {
    * The BigNumber constructor and exported function.
    * Create and return a new instance of a BigNumber object.
    *
-   * v {BigNumber|string|number|bigint} A numeric value.
+   * v {BigNumber|string|number|bigint|object} A numeric value.
    * [b] {number} The base of v. Integer, 2 to ALPHABET.length inclusive.
    */
   function BigNumber(v, b) {
-    var e, i, str, t,
+    var i, t,
       x = this;
 
     // Enable constructor call without `new`.
@@ -218,79 +217,73 @@ function clone(configObject) {
 
       if (t == 'number') {
 
-         // Handle ±Infinity and NaN.
-        if (v * 0 != 0) {
-          x.s = isNaN(v) ? null : v < 0 ? -1 : 1;
+        if (v === 0) {
+          x.s = 1 / v < 0 ? -1 : 1;
+          x.e = 0;
+          x.c = [0];
+          return;
+        }
+
+        x.s = v < 0 ? (v = -v, -1) : 1;
+
+        // Fast path for integers, where v < 2147483648 (2**31).
+        if (v === (v | 0)) {
+          for (x.e = 0, i = v; i >= 10; i /= 10) x.e++;
+          x.c = x.e > MAX_EXP ? (x.e = null) : [v];
+          return;
+        }
+
+        // ±Infinity and NaN.
+        if (v * 0 !== 0) {
+          if (v !== v) x.s = null;
           x.c = x.e = null;
           return;
         }
 
-        // Use `1 / v` to handle minus zero also.
-        x.s = 1 / v < 0 ? (v = -v, -1) : 1;
-
-        // Fast path for integers, where v < 2147483648 (2**31).
-        if (v === ~~v) {
-          for (e = 0, i = v; i >= 10; i /= 10, e++);
-
-          if (e > MAX_EXP) {
-            x.c = x.e = null;
-          } else {
-            x.e = e;
-            x.c = [v];
-          }
-
-          return;
-        }
-
-        return parseValidString(x, String(v));
-      }
-
-      if (t == 'bigint') {
-        x.s = v < 0 ? (v = -v, -1) : 1;
         return parseValidString(x, String(v));
       }
 
       if (t == 'string') {
-        str = v;
-      } else {
-        if (STRICT) {
-          throw Error
-            (bignumberError + 'BigNumber, string, number, or BigInt expected: ' + v);
-        }
-        str = String(v);
+        t = v;
+      } else if (t == 'bigint') {
+        x.s = v < 0 ? (v = -v, -1) : 1;
+        return parseValidString(x, String(v));
+      } else if (t != 'object' || !v || typeof v.join == 'function' ||
+          typeof v.toString != 'function' || typeof (t = v.toString()) != 'string') {
+        if (v) v = getClass.call(v);
+        t = '';
       }
 
-      if (isNumeric.test(str)) {
-        x.s = str.charCodeAt(0) == 45 ? (str = str.slice(1), -1) : 1;
-        return parseValidString(x, str);
+      if (isNumeric.test(t)) {
+        x.s = t.charCodeAt(0) == 45 ? (t = t.slice(1), -1) : 1;
+        return parseValidString(x, t);
       }
 
       // Strip whitespace and leading +.
-      str = str.replace(whitespaceOrPlus, '');
+      t = t.replace(whitespaceOrPlus, '');
 
       // No exception on ±Infinity or NaN.
-      if (isInfinityOrNaN.test(str)) {
-        x.s = isNaN(str) ? null : str < 0 ? -1 : 1;
+      if (/^-?(Infinity|NaN)$/.test(t)) {
+        x.s = isNaN(t) ? null : t < 0 ? -1 : 1;
         x.c = x.e = null;
         return;
       }
 
-      // Check for base prefix such as 0x for hexadecimal.
-      str = str.replace(basePrefix, function (m, p1, p2) {
-        b = (p2 = p2.toLowerCase()) == 'x' ? 16 : p2 == 'b' ? 2 : 8;
-        return p1;
-      });
-
-      if (b) {
-        return parseBaseString(x, str, b, v);
+      if (/^-?0[xbo]/i.test(t)) {
+        x.s = t.charCodeAt(0) == 45 ? (t = t.slice(1), -1) : 1;
+        // Lowercase char code
+        i = t.charCodeAt(1) | 32;
+        // x, b, o
+        b = i == 120 ? 16 : i == 98 ? 2 : 8;
+        return parseBaseString(x, t.slice(2), b, v);
       }
 
       // Strip underscores.
-      str = str.replace(/(\d)_(?=\d)/g, '$1');
+      t = t.replace(/(\d)_(?=\d)/g, '$1');
 
-      if (isNumeric.test(str)) {
-        x.s = str.charCodeAt(0) == 45 ? (str = str.slice(1), -1) : 1;
-        return parseValidString(x, str);
+      if (isNumeric.test(t)) {
+        x.s = t.charCodeAt(0) == 45 ? (t = t.slice(1), -1) : 1;
+        return parseValidString(x, t);
       }
 
       // '[BigNumber Error] Not a number: {v}'
@@ -304,18 +297,27 @@ function clone(configObject) {
 
     // Base specified.
     } else {
-      if (t != 'string') {
-        if (STRICT) {
-          throw Error
-            (bignumberError + 'String expected: ' + v);
-        }
-        v = String(v);
-      }
 
       // '[BigNumber Error] Base {not a primitive number|not an integer|out of range}: {b}'
       intCheck(b, 2, ALPHABET.length, 'Base');
 
-      parseBaseString(x, v.replace(whitespaceOrPlus, ''), b, v);
+      if (t != 'string') {
+
+        // '[BigNumber Error] Not a string: {v|class of v}'
+        if (STRICT) {
+          throw Error
+            (bignumberError + 'Not a string: ' +
+              (v == null ? v : getClass.call(v)));
+        }
+
+        // NaN.
+        x.s = x.c = x.e = null;
+        return;
+      }
+
+      t = v.replace(whitespaceOrPlus, '');
+      x.s = t.charCodeAt(0) == 45 ? (t = t.slice(1), -1) : 1;
+      parseBaseString(x, t, b, v);
     }
   }
 
@@ -442,14 +444,14 @@ function clone(configObject) {
               } else {
                 CRYPTO = !v;
                 throw Error
-                 (bignumberError + 'crypto unavailable');
+                  (bignumberError + 'crypto unavailable');
               }
             } else {
               CRYPTO = v;
             }
           } else {
             throw Error
-             (bignumberError + p + ' not true or false: ' + v);
+              (bignumberError + p + ' not true or false: ' + v);
           }
         }
 
@@ -461,7 +463,7 @@ function clone(configObject) {
             STRICT = v;
           } else {
             throw Error
-             (bignumberError + p + ' not true or false: ' + v);
+              (bignumberError + p + ' not true or false: ' + v);
           }
         }
 
@@ -489,7 +491,7 @@ function clone(configObject) {
             }
           } else {
             throw Error
-             (bignumberError + p + ' not an object: ' + v);
+              (bignumberError + p + ' not an object: ' + v);
           }
         }
 
@@ -504,15 +506,15 @@ function clone(configObject) {
             ALPHABET = v;
           } else {
             throw Error
-             (bignumberError + p + ' invalid: ' + v);
+              (bignumberError + p + ' invalid: ' + v);
           }
         }
 
       } else {
 
-        // '[BigNumber Error] Object expected: {v}'
+        // '[BigNumber Error] Argument not an object: {obj}'
         throw Error
-         (bignumberError + 'Object expected: ' + obj);
+          (bignumberError + 'Argument not an object: ' + obj);
       }
     }
 
@@ -777,7 +779,7 @@ function clone(configObject) {
         } else {
           CRYPTO = false;
           throw Error
-           (bignumberError + 'crypto unavailable');
+            (bignumberError + 'crypto unavailable');
         }
       }
 
@@ -921,29 +923,24 @@ function clone(configObject) {
 
   /*
    * Parse a non-decimal base string str into BigNumber x.
-   * str must have whitespace/plus stripped and base prefix removed.
+   * str must have whitespace stripped and sign and base prefix removed.
    * b is the base, v is the original input for error messages.
    *
-   * Handles sign extraction, underscore stripping, leading/trailing dot normalisation,
-   * case flipping, character validation, then converts to base 10 via convertBase
+   * Handles underscore stripping, trailing dot removal, case flipping,
+   * and character validation, then converts to base 10 via convertBase
    * and delegates to parseValidString.
    */
   function parseBaseString(x, str, b, v) {
-    var c, len,
+    var c, hasDot, prevIsNumeral,
       alphabet = ALPHABET.slice(0, b),
       i = 0,
+      len = str.length,
       clean = '',
-      hasDot = false,
-      prevIsNumeral = false,
-      caseChanged = false;
-
-    x.s = str.charCodeAt(0) === 45 ? (str = str.slice(1), -1) : 1;
+      caseChanged = hasDot = prevIsNumeral = false;
 
     // Check that str is a valid base b number.
     // Underscores as separators are only valid between two numerals.
-    for (len = str.length; i < len; i++) {
-      c = str.charAt(i);
-
+    while (c = str.charAt(i++)) {
       if (alphabet.indexOf(c) >= 0) {
         clean += c;
         prevIsNumeral = true;
@@ -951,15 +948,14 @@ function clone(configObject) {
       }
 
       if (c == '_') {
-        if (prevIsNumeral && i + 1 < len) {
+        if (prevIsNumeral && i < len) {
           prevIsNumeral = false;
           continue;
         }
       } else if (c == '.') {
-        if (i == 0 || !hasDot && prevIsNumeral) {
-          // Don't add trailing or lone dot.
-          if (i + 1 == len) break;
-          if (i == 0) clean = '0';
+        if (!hasDot && prevIsNumeral) {
+          // Don't add trailing dot.
+          if (i == len) break;
           clean += c;
           hasDot = true;
           prevIsNumeral = false;
@@ -968,11 +964,13 @@ function clone(configObject) {
       } else if (!caseChanged) {
 
         // Allow e.g. hexadecimal 'FF' as well as 'ff'.
+        // If str is all uppercase and alphabet is all lowercase, make str lowercase, or
+        // if str is all lowercase and alphabet is all uppercase, make str uppercase.
         if (str == str.toUpperCase() && alphabet == alphabet.toLowerCase() &&
            (str = str.toLowerCase()) ||
             str == str.toLowerCase() && alphabet == alphabet.toUpperCase() &&
            (str = str.toUpperCase())) {
-          i = -1;
+          i = 0;
           clean = '';
           caseChanged = true;
           hasDot = prevIsNumeral = false;
@@ -980,18 +978,21 @@ function clone(configObject) {
         }
       }
 
-      // '[BigNumber Error] Not a base {b} number: {v}'
-      if (STRICT) {
-        throw Error
-          (bignumberError + 'Not a base ' + b + ' number: ' + v);
-      }
-
-      // NaN.
-      x.s = x.c = x.e = null;
-      return;
+      // Invalid.
+      clean = '';
+      break;
     }
 
-    parseValidString(x, convertBase(clean, b, 10, x.s));
+    if (clean) return parseValidString(x, convertBase(clean, b, 10, x.s));
+
+    // '[BigNumber Error] Not a base {b} number: {v}'
+    if (STRICT) {
+      throw Error
+        (bignumberError + 'Not a base ' + b + ' number: ' + v);
+    }
+
+    // NaN.
+    x.s = x.c = x.e = null;
   }
 
 
@@ -2963,7 +2964,7 @@ function clone(configObject) {
         if (intCheck(min, 0, MAX) !== 0) {
           if (max != null && min > max) {
             throw Error
-            (bignumberError + 'Minimum must not exceed maximum');
+              (bignumberError + 'Minimum must not exceed maximum');
           }
           if (dp < min) dp = min;
         }
@@ -3039,7 +3040,7 @@ function clone(configObject) {
    *
    * [md] {number|string|BigNumber} Integer > 0, or Infinity. The maximum denominator.
    *
-   * '[BigNumber Error] Argument {not an integer|out of range} : {md}'
+   * '[BigNumber Error] Argument {not an integer|out of range}: {md}'
    */
   P.toFraction = function (md) {
     var d, d0, d1, d2, e, exp, n, n0, n1, q, r, s, xd, xn,
@@ -3293,9 +3294,9 @@ function compare(x, y) {
 function intCheck(n, min, max, name) {
   if (n < min || n > max || n !== mathfloor(n)) {
     throw Error
-     (bignumberError + (name || 'Argument') + (typeof n == 'number'
-       ? n < min || n > max ? ' out of range: ' : ' not an integer: '
-       : ' not a primitive number: ') + String(n));
+      (bignumberError + (name || 'Argument') + (typeof n == 'number'
+        ? n < min || n > max ? ' out of range: ' : ' not an integer: '
+        : ' not a primitive number: ') + String(n));
   }
   return n;
 }

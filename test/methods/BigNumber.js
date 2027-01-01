@@ -837,4 +837,364 @@ Test('bigNumber', function () {
 
     // Reset to default alphabet.
     BigNumber.config({ALPHABET: '0123456789abcdefghijklmnopqrstuvwxyz'});
+
+    // Test valid and malformed base strings, both with an explicit base and with a base prefix.
+
+    // `valueOf` is used as it includes the sign of minus zero.
+    function valid(expected, value, base) {
+        [false, true].forEach(function (strict) {
+            var actual;
+            BigNumber.config({ STRICT: strict });
+            try {
+                actual = new BigNumber(value, base).valueOf();
+            } catch (e) {
+                actual = e.message;
+            }
+            Test.areEqual(expected, actual);
+        });
+    }
+
+    // Leaves STRICT as true.
+    function invalid(value, base) {
+        BigNumber.config({ STRICT: false });
+        Test.areEqual('NaN', new BigNumber(value, base).valueOf());
+        BigNumber.config({ STRICT: true });
+        tx(function () { new BigNumber(value, base); }, JSON.stringify(value) + ', ' + base);
+    }
+
+    // No numerals.
+    var empty = ['', ' ', '\t\n', '+', '-', '.', '+.', '-.', ' \t+.\n', '\u00a0-\u00a0', ' - ', ' . ', '..', '-..', '_', '-_', '._', '_.'];
+
+    // Explicit base
+
+    [2, 3, 8, 10, 16, 36].forEach(function (base) {
+        empty.concat([
+
+            // Underscores
+            '0_', '0__0', '0._0', '0_.0', '_0', '-_0', '._0', '.0_', '1_0_',
+
+            // Leading dot
+            '.0', '+.0', '-.0', ' -.0 ', '.1', '+.1', '-.1', ' .1 ', '.1_0', '.01',
+
+            // Dots
+            '0..0', '..0', '0..', '.0.', '0.0.', '1.0.1', '0 .', '. 0', '0. 0',
+
+            // Signs
+            '0+', '0-', '1-1', '+-1', '-+1', '--1', '++1', '.-1', '.+1', '-.-1', '1.-1', '- 1', '+ 1', '-\t1',
+
+            // Whitespace
+            '1 1', '1\n1'
+        ]).forEach(function (value) {
+            invalid(value, base);
+        });
+
+        valid('0', '0', base);
+        valid('0', '+0', base);
+        valid('-0', '-0', base);
+        valid('0', '0.', base);
+        valid('-0', '-0.', base);
+        valid('0', '+0.0', base);
+        valid('-0', ' -0.0 ', base);
+        valid('0', '000.000', base);
+        valid('1', '1.', base);
+        valid('-1', '-1.', base);
+        valid('1', '1.0', base);
+        valid('1', '+1.0', base);
+        valid('1', '001', base);
+        valid('1', '\t+1.\n', base);
+        valid(String(base), '1_0', base);
+        valid(String(-base), '-1_0.0_0', base);
+    });
+
+    valid('0.5', '0.1', 2);
+    valid('-0.5', '-0.1', 2);
+    valid('0.5', '+0.8', 16);
+    valid('-0.5', ' -0.8 ', 16);
+
+    // The numerals need not be ASCII digits.
+    ['ab', 'a_'].forEach(function (alphabet) {
+        var one = alphabet.charAt(1);
+
+        BigNumber.config({ ALPHABET: alphabet });
+
+        // An underscore is a numeral if it is in the alphabet.
+        empty.forEach(function (value) {
+            if (one != '_' || value.indexOf('_') < 0) invalid(value, 2);
+        });
+
+        valid('0', 'a', 2);
+        valid('-0', '-a.', 2);
+        valid('1', one, 2);
+        valid('1', one + '.', 2);
+        valid('-0.5', '-a.' + one, 2);
+        invalid('.' + one, 2);
+        valid('2', one + 'a', 2);
+    });
+
+    // The case of a string can be the opposite of that of the alphabet, but must be consistent.
+    ['fedcba9876543210', 'FEDCBA9876543210'].forEach(function (alphabet) {
+        BigNumber.config({ ALPHABET: alphabet });
+
+        ['toLowerCase', 'toUpperCase'].forEach(function (toCase) {
+            valid('0.25', 'f.b'[toCase](), 16);
+            valid('-0.25', ' -f.b '[toCase](), 16);
+            valid('-0', '-f.f'[toCase](), 16);
+            valid('0.26953125', 'f.b_a'[toCase](), 16);
+            valid('0.5', 'f.7'[toCase](), 16);
+
+            ['.b', '+.b', '-.b', '.f', '.7', 'f.b.', 'f..b', 'f._b', 'f.b_', 'f.-b', 'f. b', 'f.g'].forEach(function (value) {
+                invalid(value[toCase](), 16);
+            });
+        });
+
+        ['f.B', 'F.b', 'f.bB', 'F.Bb', 'fF', 'F_f'].forEach(function (value) {
+            invalid(value, 16);
+        });
+    });
+
+    // An alphabet that contains both cases, so the case of each numeral matters.
+    BigNumber.config({ ALPHABET: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_$' });
+
+    valid('0.015625', 'A.B', 64);
+    valid('0.421875', 'A.b', 64);
+    valid('26.421875', 'a.b', 64);
+    valid('0.41650390625', 'A.aq', 64);
+    valid('0.40673828125', 'A.aC', 64);
+    valid('0.96875', 'A._', 64);
+    invalid('.B', 64);
+    invalid('.b', 64);
+    invalid('._', 64);
+
+    // The numerals of base 26 are all uppercase here, and those of base 27 are not.
+    valid('27', 'bb', 26);
+    valid('0.5', 'a.n', 26);
+    valid('0.5', 'A.N', 26);
+    invalid('A.n', 26);
+    invalid('A.b', 27);
+
+    // Test every numeral of each alphabet, in both cases, alone and with a dot, against its index.
+    [
+        '0123456789abcdefghijklmnopqrstuvwxyz',
+        '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+        '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ$_',
+        'abcdefghijklmnopqrstuvwxyz0123456789',
+        'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',
+        'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',
+        'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789/$',
+        'aAbBcCdDeEfF0123456789',
+        'Ab0123456789',
+        'aB0123456789',
+        '9876543210zyxwvutsrqponmlkjihgfedcba',
+        '$aB1',
+        '!*#%'
+    ].forEach(function (alphabet) {
+        BigNumber.config({ ALPHABET: alphabet, STRICT: false });
+
+        [2, 10, 26, 27, alphabet.length].forEach(function (base, index, bases) {
+            if (base > alphabet.length || bases.indexOf(base) != index) return;
+
+            var numerals = alphabet.slice(0, base),
+                zero = numerals.charAt(0),
+                last = numerals.charAt(base - 1),
+                isLower = numerals == numerals.toLowerCase(),
+                isUpper = numerals == numerals.toUpperCase(),
+                chars = {};
+
+            function check(expected, str) {
+                Test.areEqual(expected, new BigNumber(str, base).valueOf());
+            }
+
+            // The value of numerator / denominator.
+            function frac(numerator, denominator) {
+                return new BigNumber(numerator).div(denominator).valueOf();
+            }
+
+            alphabet.split('').forEach(function (c) {
+                chars[c] = chars[c.toLowerCase()] = chars[c.toUpperCase()] = 1;
+            });
+
+            Object.keys(chars).forEach(function (c) {
+                var i = numerals.indexOf(c),
+                    isNumeral = i >= 0;
+
+                // The opposite case is only valid if the numerals do not contain both cases.
+                if (!isNumeral && isLower) i = numerals.indexOf(c.toLowerCase());
+                if (i < 0 && isUpper) i = numerals.indexOf(c.toUpperCase());
+
+                if (i < 0) {
+                    check('NaN', c);
+                    check('NaN', '.' + c);
+                    check('NaN', c + '.' + c);
+                    check('NaN', zero + '.' + c);
+                    return;
+                }
+
+                check(String(i), c);
+                check(String(i), c + '.');
+                check(frac(i * base + i, base), c + '.' + c);
+                check('-' + frac(i * base + i, base), '-' + c + '.' + c);
+                check('NaN', '.' + c);
+                check('NaN', '-.' + c);
+                check('NaN', c + '..' + c);
+                check('NaN', c + '.' + c + '.');
+
+                // With numerals that may be of the other case, or have no case.
+                if (isNumeral) {
+                    check(frac(i, base), zero + '.' + c);
+                    check(frac((base - 1) * base + i, base * base), zero + '.' + last + c);
+                    check(frac((i * base + base - 1) * base * base + i, base * base), c + last + '.' + zero + c);
+                }
+            });
+        });
+    });
+
+    BigNumber.config({ STRICT: true });
+    BigNumber.config({ ALPHABET: '0123456789abcdefghijklmnopqrstuvwxyz' });
+
+    // Base prefix
+
+    [['0b', 2], ['0B', 2], ['0o', 8], ['0O', 8], ['0x', 16], ['0X', 16]].forEach(function (arr) {
+        var prefix = arr[0],
+            base = arr[1];
+
+        // A sign is only valid before the prefix.
+        // The prefix must be followed by a numeral, so not by a sign, dot, underscore or whitespace.
+        ['', '-', '+', ' ', ' -', ' +'].forEach(function (sign) {
+            empty.concat([
+                '-1', '+1', '-0', '+0', '--1', '-+1', '+-1', '-1.1', '+1.1', '-1_0', '-_1',
+                '.1', '.0', '.1.', '..1', '-.1', '+.1', '.-1', '.+1',
+                '_1', '_.1', '._1', ' 1', ' -1', ' +1', ' .1', '- 1', '+ 1', '. 1',
+
+                // Prefix followed by a numeral
+                '1_', '1__0', '1_.0', '1._0', '1..', '1..0', '1.0.1', '1-', '1+', '1-1', '1+1', '1.-1', '1 1', '1 .', '1. 0'
+            ]).forEach(function (value) {
+                invalid(sign + prefix + value);
+            });
+        });
+
+        // Characters before the prefix.
+        ['--', '++', '+-', '-+', '- ', '+ ', '.', '-.', '+.', '1', '0', '-1', '1.', '1-', '0 ', '1 ', '_', '0_', 'a', 'x', '0x', '0b', '0o'].forEach(function (value) {
+
+            // For example, 0x0b1 is a valid hexadecimal number.
+            if (value != '0x' || base != 2) invalid(value + prefix + '1');
+        });
+
+        // Whitespace and signs within the prefix.
+        ['0 ', '0-', '0+', '0.', '0_', '-', ''].forEach(function (value) {
+            invalid(value + prefix.charAt(1) + '1');
+        });
+
+        // A prefix is not valid with an explicit base, unless its characters are numerals in that base.
+        invalid(prefix + '1', base);
+        invalid('-' + prefix + '1', base);
+        invalid(prefix + '1', 10);
+
+        valid('0', prefix + '0');
+        valid('0', '+' + prefix + '0');
+        valid('-0', '-' + prefix + '0');
+        valid('0', prefix + '0.');
+        valid('-0', '-' + prefix + '0.0');
+        valid('1', prefix + '1');
+        valid('1', '+' + prefix + '1');
+        valid('-1', '-' + prefix + '1');
+        valid('1', ' ' + prefix + '1 ');
+        valid('1', '\t+' + prefix + '1\n');
+        valid('-1', ' -' + prefix + '1 ');
+        valid('1', prefix + '1.');
+        valid('-1', '-' + prefix + '1.');
+        valid('1', prefix + '001.00');
+        valid(String(base), prefix + '10');
+        valid(String(-base), '-' + prefix + '1_0.0_0');
+        valid(String(1 / base), prefix + '0.1');
+        valid(String(-1 / base), '-' + prefix + '0.1');
+        valid(String(base + 1 / base), '+' + prefix + '10.10');
+    });
+
+    // Numerals that are not valid in the base of the prefix.
+    ['0b2', '0b12', '0b1.2', '0ba', '0o8', '0o18', '0o1.8', '0oa', '0xg', '0x1g', '0x1.g', '0x1e+5', '0x1e-5', '0b1e1', '0o1e1'].forEach(function (value) {
+        invalid(value);
+        invalid('-' + value);
+    });
+
+    // Hexadecimal numerals that are also prefix or exponent characters.
+    valid('177', '0x0b1');
+    valid('-11', '-0xb');
+    valid('485', '0x1e5');
+    valid('14', '0xe');
+
+    // The case of the numerals is independent of the case of the prefix, but must be consistent.
+    valid('255', '0xff');
+    valid('255', '0xFF');
+    valid('255', '0Xff');
+    valid('-255.9375', '-0XFF.F');
+    invalid('0xfF');
+    invalid('0XFf');
+
+    // Letters other than x, b and o.
+    ['0a1', '0c1', '0d1', '0h1', '0n1', '0p1', '0w1', '0y1', '0"1', '0/1', '0\u00181'].forEach(function (value) {
+        invalid(value);
+    });
+
+    // Not prefixes.
+    valid('0', '0');
+    valid('-0', '-0');
+    valid('11', '011');
+    valid('0', '0e1');
+    valid('1000', '01e3');
+
+    // Objects, other than BigNumbers
+
+    function obj(str) {
+        return { toString: function () { return str; } };
+    }
+
+    // The string value of an object is used.
+    valid('8', Object(8));
+    valid('-1.5', Object(-1.5));
+    valid('NaN', Object(NaN));
+    valid('-Infinity', Object(-Infinity));
+    valid('6.2', Object(' +6.2 '));
+    valid('-255', Object('-0xff'));
+    valid('123.456', obj('123.456'));
+    valid('-0', obj('-0'));
+    valid('1200', obj('1.2e+3'));
+    valid('1000', obj('1_000'));
+    valid('Infinity', obj('Infinity'));
+    valid('NaN', obj('NaN'));
+
+    // Has the _isBigNumber property but not the c, e and s properties of a BigNumber.
+    valid('123', { _isBigNumber: true, toString: function () { return '123'; } });
+
+    if (typeof BigInt == 'function') valid('-9007199254740993', Object(BigInt('-9007199254740993')));
+
+    // As an operand.
+    Test.areEqual('3.5', new BigNumber(1).plus(obj('2.5')).valueOf());
+    Test.areEqual(true, new BigNumber(2.5).eq(obj('2.5')));
+    Test.areEqual('4', BigNumber.max(1, obj('4'), 3).valueOf());
+
+    [
+        {}, obj(''), obj(' '), obj('15px'), obj('1.(3)'), obj('0x-1'), Object('0x-ff'), Object(true), new Date(), /5/,
+
+        // Arrays and typed arrays, whatever their string value.
+        [], [7], ['7'], [[7]], [1, 2], [new BigNumber(7)], new Uint8Array([7]), new Float64Array([1.5]),
+
+        // Not objects.
+        null, undefined, true, false, function () {}
+    ].forEach(function (value) {
+        invalid(value);
+    });
+
+    // A string is required if a base is specified.
+    [Object('11'), obj('11'), 11, [11]].forEach(function (value) {
+        tx(function () { new BigNumber(value, 10); }, String(value) + ', 10');
+    });
+
+    BigNumber.config({ STRICT: false });
+    t('NaN', Object('ff'), 16);
+    t('NaN', Object('-'), 16);
+    t('NaN', obj('11'), 10);
+    t('NaN', 11, 10);
+    t('NaN', [11], 10);
+    t('NaN', new Uint8Array([11]), 10);
+    BigNumber.config({ STRICT: true });
 });

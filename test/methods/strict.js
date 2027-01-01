@@ -27,7 +27,7 @@ Test('strict', function () {
     t('NaN', new BigNumber(true).toString());
     t('NaN', new BigNumber(false).toString());
     t('NaN', new BigNumber([]).toString());
-    t('10', new BigNumber([10]).toString());
+    t('NaN', new BigNumber([10]).toString());
     t('NaN', new BigNumber([1, 2]).toString());
     t('8', new BigNumber(Object(8)).toString());
     t('6.2', new BigNumber(Object('6.2')).toString());

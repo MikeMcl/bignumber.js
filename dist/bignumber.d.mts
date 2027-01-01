@@ -174,13 +174,12 @@ declare namespace BigNumber {
      * is returned when an invalid value is passed to the constructor or a method as the value
      * of a BigNumber.
      *
-     * If `STRICT` is `true` then a BigNumber Error is thrown if the value is not of type
-     * BigNumber, number, string, or BigInt, or if the value is a string that is not a
-     * valid numeric value.
+     * If `STRICT` is `true` then a BigNumber Error is thrown if the value is of an unsupported
+     * type or is not a valid numeric value.
      *
-     * If `STRICT` is `false` then a BigNumber with value `NaN` is returned if the value is not
-     * a valid numeric value. Types unsupported when `STRICT` is `true` are first converted to
-     * a string.
+     * If `STRICT` is `false` then a BigNumber with value `NaN` is returned instead.
+     *
+     * `STRICT` does not affect which values are valid.
      *
      * ```ts
      * BigNumber.config({ STRICT: false })
@@ -387,7 +386,8 @@ declare class BigNumber implements BigNumber.Instance {
    *
    * If `n` is a decimal value and a `base` is not specified, it can be in normal or exponential
    * notation. If a `base` is specified, `n` must be a string in normal notation. Values in any
-   * base can have fraction digits, i.e. digits after the decimal point.
+   * base can have fraction digits, i.e. digits after the decimal point, but if a `base` is
+   * specified there must also be a digit before it, e.g. `'0.8'` not `'.8'`.
    *
    * ```ts
    * new BigNumber(43210)                     // '43210'
@@ -409,6 +409,7 @@ declare class BigNumber implements BigNumber.Instance {
    * String values in hexadecimal literal form, e.g. `'0xff'`, are valid, as are string values with
    * the octal and binary prefixs `'0o'` and `'0b'`. String values in octal literal form without the
    * prefix will be interpreted as decimals, e.g. `'011'` is interpreted as 11, not 9.
+   * Any sign must be before the prefix, and there must be a digit after it.
    *
    * ```ts
    * new BigNumber('-10110100.1', 2)          // '-180.5'
@@ -442,6 +443,10 @@ declare class BigNumber implements BigNumber.Instance {
    * new BigNumber('5032485723458348569331745.33434346346912144534543')
    * new BigNumber('4.321e10000000')
    * ```
+   *
+   * If a `base` is not specified, `n` can also be an object of another type, except an array or
+   * typed array, if its `toString` method returns a valid value, e.g. a decimal.js number. Such an
+   * object is not included in the type of `n` here, so it needs a type assertion.
    *
    * If `n` is a value of an unsupported type or not a valid numeric value then a BigNumber Error
    * is thrown, unless `STRICT` is `false`, whereupon a BigNumber with value `NaN` is returned.

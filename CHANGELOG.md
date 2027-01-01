@@ -4,6 +4,12 @@
 * #268 Add `naturalExponential` (`exp`) and `naturalLogarithm` (`ln`) methods.
 * #268 `exponentiatedBy`: support non-integer exponents. Previously, an exception was thrown. It still is if a modulus is specified.
 * [BUGFIX] #430 `exponentiatedBy`: fix the result being `NaN` or `±Infinity` if a modulus is specified and an intermediate value is outside `RANGE`.
+* [BUGFIX] #422 Constructor: don't accept a string without numerals, e.g. `''`, `'-'` or `'.'`, if a base is specified. Previously, the result was zero.
+* [BUGFIX] Constructor: don't accept a sign after a base prefix, e.g. `'0x-1'`.
+* Constructor: don't accept a string with a leading dot if a base is specified, e.g. use `'0.8'`, not `'.8'`. A leading dot was already invalid after a base prefix.
+* Constructor: accept an object, except an array or typed array, whose string value is a valid number, e.g. a *decimal.js* number. Previously, this was only if `STRICT` was `false`.
+* Constructor: `STRICT` no longer affects which values are valid, only whether an invalid value throws or gives `NaN`. If it is `false`, an array, or any value that is not a string if a base is specified, is now `NaN`. Previously, e.g. `BigNumber([10])` was `10` and `BigNumber(11, 2)` was `3`.
+* Make the wording of error messages consistent: `Object expected` is now `Argument not an object`, `String expected` is now `Not a string`, and `BigNumber, string, number, or BigInt expected` is now `Not a number`.
 * Replace the `test:exact` script with `test:mpmath`, which compares the results of random tests with those of Python and mpmath.
 * Add a benchmark, *perf/bench.js*, and *perf/bench.html* for browsers.
 * Docs: fix the default value of `RANGE`, and its examples.

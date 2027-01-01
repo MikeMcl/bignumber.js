@@ -191,7 +191,7 @@ li span{float:right;margin-right:10px;color:#c0c0c0}
       BigNumber<code class='inset'>BigNumber(n [, base]) <i>&rArr; BigNumber</i></code>
     </h5>
     <p>
-      <code>n</code>: <i>number|string|BigNumber</i><br />
+      <code>n</code>: <i>number|string|bigint|object|BigNumber</i><br />
       <code>base</code>: <i>number</i>: integer, <code>2</code> to <code>36</code> inclusive. (See
       <a href='#alphabet'><code>ALPHABET</code></a> to extend this range).
     </p>
@@ -214,7 +214,8 @@ y = BigNumber(x)                           // '0.1'</pre>
       If <code>n</code> is a decimal value and a <code>base</code> is not specified, it can be in
       normal or exponential notation. If a <code>base</code> is specified, <code>n</code> must be
       a string in normal notation. Values in any base can have fraction digits, i.e. digits after
-      the decimal point.
+      the decimal point, but if a <code>base</code> is specified there must also be a digit before
+      it, e.g. <code>'0.8'</code> not <code>'.8'</code>.
     </p>
     <pre>
 new BigNumber(43210)                       // '43210'
@@ -235,6 +236,7 @@ new BigNumber('+2')                        // '2'</pre>
       (but not <code>'0xfF'</code>), are valid, as are string values with the octal and binary
       prefixs <code>'0o'</code> and <code>'0b'</code>. String values in octal literal form without
       the prefix will be interpreted as decimals, e.g. <code>'011'</code> is interpreted as 11, not 9.
+      Any sign must be before the prefix, and there must be a digit after it.
     </p>
     <pre>
 new BigNumber('-10110100.1', 2)            // '-180.5'
@@ -266,6 +268,12 @@ new BigNumber('xy.z', 36)                  // '1222.97222'</pre>
 new BigNumber('5032485723458348569331745.33434346346912144534543')
 new BigNumber('4.321e10000000')</pre>
     <p>
+      If a <code>base</code> is not specified, <code>n</code> can also be an object of another type,
+      except an array or typed array, if its <code>toString</code> method returns a valid value,
+      e.g. a <i>decimal.js</i> number.
+    </p>
+    <pre>new BigNumber(new Decimal('123.456'))      // '123.456'</pre>
+    <p>
       If <code>n</code> is a value of an unsupported type or not a valid numeric value then a
       BigNumber Error is thrown, unless <a href='#strict'>STRICT</a> is <code>false</code>,
       whereupon a BigNumber with value <code>NaN</code> is returned.
@@ -274,7 +282,9 @@ new BigNumber('4.321e10000000')</pre>
     <pre>
 new BigNumber('.1*')            // '[BigNumber Error] Not a number: .1*'
 new BigNumber('blurgh')         // '[BigNumber Error] Not a number: blurgh'
-new BigNumber('9', 2)           // '[BigNumber Error] Not a base 2 number: 9'</pre>
+new BigNumber([7])              // '[BigNumber Error] Not a number: [object Array]'
+new BigNumber('9', 2)           // '[BigNumber Error] Not a base 2 number: 9'
+new BigNumber(11, 2)            // '[BigNumber Error] Not a string: [object Number]'</pre>
     <p>
       In advanced usage, a BigNumber can also be created from a plain object with <code>c</code>,
       <code>e</code> and <code>s</code> properties, representing its coefficient, exponent and
@@ -521,14 +531,15 @@ BigNumber.random()              // 0.54340758610486147524</pre>
       </dd>
       <dd>
         If <code>STRICT</code> is <code>true</code> then a BigNumber Error is thrown if the
-        value is not of type <code>BigNumber</code>, <code>number</code>, <code>string</code>,
-        or <code>BigInt</code>, or if the value is a string that is not a valid numeric value.
+        value is of an unsupported type or is not a valid numeric value.
       </dd>
       <dd>
         If <code>STRICT</code> is <code>false</code> then a BigNumber with value
-        <code>NaN</code> is returned if the value is not a valid numeric value.
-        Types unsupported when <code>STRICT</code> is <code>true</code> are first
-        converted to a string.
+        <code>NaN</code> is returned instead.
+      </dd>
+      <dd>
+        <code>STRICT</code> does not affect which values are valid.
+        See <a href='#bignumber'><code>BigNumber</code></a>.
       </dd>
       <dd>
         See <a href='#Errors'>Errors</a>.
@@ -2207,7 +2218,7 @@ y.s                             // -1</pre>
         <th>Throws</th>
       </tr>
       <tr>
-        <td rowspan=7>
+        <td rowspan=6>
           <code>BigNumber</code><br />
           <code>comparedTo</code><br />
           <code>dividedBy</code><br />
@@ -2237,18 +2248,15 @@ y.s                             // -1</pre>
         <td>Not a number</td>
       </tr>
       <tr>
-        <td>String expected</td>
-      </tr>
-      <tr>
-        <td>BigNumber, string, number, or BigInt expected</td>
+        <td>Not a string</td>
       </tr>
       <tr>
         <td><code>clone</code></td>
-        <td>Object expected</td>
+        <td>Argument not an object</td>
       </tr>
       <tr>
-        <td rowspan=24><code>config</code></td>
-        <td>Object expected</td>
+        <td rowspan=25><code>config</code></td>
+        <td>Argument not an object</td>
       </tr>
       <tr>
         <td><code>DECIMAL_PLACES</code> not a primitive number</td>
@@ -2284,7 +2292,7 @@ y.s                             // -1</pre>
         <td><code>RANGE</code> not an integer</td>
       </tr>
       <tr>
-        <td><code>RANGE</code> cannot be zero</td>
+        <td><code>RANGE</code> out of range</td>
       </tr>
       <tr>
         <td><code>RANGE</code> cannot be zero</td>
@@ -2294,6 +2302,9 @@ y.s                             // -1</pre>
       </tr>
       <tr>
         <td><code>crypto</code> unavailable</td>
+      </tr>
+      <tr>
+        <td><code>STRICT</code> not true or false</td>
       </tr>
       <tr>
         <td><code>MODULO_MODE</code> not a primitive number</td>
@@ -2320,8 +2331,16 @@ y.s                             // -1</pre>
         <td><code>ALPHABET</code> invalid</td>
       </tr>
       <tr>
+        <td rowspan=2><code>fromFormat</code></td>
+        <td>Not a string</td>
+      </tr>
+      <tr>
+        <td>Argument not an object</td>
+      </tr>
+      <tr>
         <td rowspan=3>
           <code>decimalPlaces</code><br />
+          <code>integerValue</code><br />
           <code>precision</code><br />
           <code>shiftedBy</code><br />
           <code>toExponential</code><br />
@@ -2367,7 +2386,7 @@ y.s                             // -1</pre>
       </tr>
       <tr>
         <td><code>exponentiatedBy</code></td>
-        <td>Argument not an integer</td>
+        <td>Exponent not an integer</td>
       </tr>
 
       <tr>
