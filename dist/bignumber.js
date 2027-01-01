@@ -528,7 +528,20 @@ function clone(configObject) {
       STRICT: STRICT,
       MODULO_MODE: MODULO_MODE,
       POW_PRECISION: POW_PRECISION,
-      FORMAT: FORMAT,
+      // Return a copy, as with EXPONENTIAL_AT and RANGE above, so that
+      // mutating the returned object does not change the configuration.
+      FORMAT: {
+        prefix: FORMAT.prefix,
+        negativeSign: FORMAT.negativeSign,
+        positiveSign: FORMAT.positiveSign,
+        groupSeparator: FORMAT.groupSeparator,
+        groupSize: FORMAT.groupSize,
+        secondaryGroupSize: FORMAT.secondaryGroupSize,
+        decimalSeparator: FORMAT.decimalSeparator,
+        fractionGroupSeparator: FORMAT.fractionGroupSeparator,
+        fractionGroupSize: FORMAT.fractionGroupSize,
+        suffix: FORMAT.suffix
+      },
       ALPHABET: ALPHABET
     };
   };
