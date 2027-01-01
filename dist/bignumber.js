@@ -528,20 +528,7 @@ function clone(configObject) {
       STRICT: STRICT,
       MODULO_MODE: MODULO_MODE,
       POW_PRECISION: POW_PRECISION,
-      // Return a copy, as with EXPONENTIAL_AT and RANGE above, so that
-      // mutating the returned object does not change the configuration.
-      FORMAT: {
-        prefix: FORMAT.prefix,
-        negativeSign: FORMAT.negativeSign,
-        positiveSign: FORMAT.positiveSign,
-        groupSeparator: FORMAT.groupSeparator,
-        groupSize: FORMAT.groupSize,
-        secondaryGroupSize: FORMAT.secondaryGroupSize,
-        decimalSeparator: FORMAT.decimalSeparator,
-        fractionGroupSeparator: FORMAT.fractionGroupSeparator,
-        fractionGroupSize: FORMAT.fractionGroupSize,
-        suffix: FORMAT.suffix
-      },
+      FORMAT: resolveFormatOptions({}),    // A copy
       ALPHABET: ALPHABET
     };
   };
@@ -2142,7 +2129,8 @@ function clone(configObject) {
 
     // If digits were discarded, y is less than the exact power, so append a non-zero digit beyond
     // the guard digits to prevent it being taken as exact when rounding.
-    if (more && y.c) {
+    // Not if y has overflowed to ±Infinity or underflowed to zero.
+    if (more && y.c && y.c[0]) {
       while (y.c.length < k) y.c.push(0);
       y.c.push(1);
     }

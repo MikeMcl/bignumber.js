@@ -246,8 +246,8 @@ declare namespace BigNumber {
      * their default values.
      *
      * Unlike the other configuration properties, the values of the properties of the `FORMAT` object
-     * will not be checked for validity - the existing object will simply be replaced by the object
-     * that is passed in.
+     * will not be checked for validity. Any recognised properties of the object that is passed in are
+     * copied to the existing `FORMAT` object, and omitted properties retain their current values.
      *
      * See `toFormat`.
      *

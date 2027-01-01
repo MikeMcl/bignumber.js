@@ -297,6 +297,13 @@ Test('config', function () {
     t('_', BigNumber.config().FORMAT.groupSeparator);
     t('~', BigNumber.config().FORMAT.decimalSeparator);
 
+    // The object returned by config() can be used to restore the configuration, including FORMAT.
+    obj = BigNumber.config();
+    BigNumber.config({FORMAT: {prefix: '$', groupSeparator: ',', decimalSeparator: '.'}});
+    t('$1,23,45,67.8^9', x.toFormat());
+    BigNumber.config(obj);
+    t('£1_23_45_67~8^9', x.toFormat());
+
     // ALPHABET
 
     BigNumber.config({ALPHABET: '0123456789abcdefghijklmnopqrstuvwxyz'});

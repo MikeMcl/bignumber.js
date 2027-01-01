@@ -2650,7 +2650,19 @@ Test('exponentiatedBy', function () {
     BigNumber.config({DECIMAL_PLACES: 60, POW_PRECISION: 5, ROUNDING_MODE: 1});
     t('0.49999', '2.00000000000000000000000000000000000000001', -1);
 
-    BigNumber.config({DECIMAL_PLACES: 20, POW_PRECISION: 0, ROUNDING_MODE: 4});
+    // Digits are discarded, then the power underflows to zero or overflows to Infinity.
+    [0, 1, 2, 3, 4, 5, 6, 7, 8].forEach(function (rm) {
+        BigNumber.config({POW_PRECISION: 5, ROUNDING_MODE: rm, RANGE: 1E9});
+        t('0', '1.00000000000000000000000000000000000000001e-300000000', 4);
+        t('-0', '-1.00000000000000000000000000000000000000001e-300000000', 5);
+        t('Infinity', '1.00000000000000000000000000000000000000001e-300000000', -4);
+        t('Infinity', '1.00000000000000000000000000000000000000001e+300000000', 4);
+
+        BigNumber.config({RANGE: 15});
+        t('0', '0.000014499999999999999999999999999999999999999999999999999999', 5);
+    });
+
+    BigNumber.config({DECIMAL_PLACES: 20, POW_PRECISION: 0, ROUNDING_MODE: 4, RANGE: 1E9});
 
     // Non-integer exponents.
 
