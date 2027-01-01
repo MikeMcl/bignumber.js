@@ -2094,7 +2094,10 @@ function clone(configObject) {
         if (!y.c) break;
 
         if (k) {
-          if (y.c.length > k) y.c.length = k;
+          if (y.c.length > k) {
+            y.c.length = k;
+            more = true;
+          }
         } else if (mod) {
           y = modulo(y, mod, 1);
         }
@@ -2120,7 +2123,10 @@ function clone(configObject) {
       x = x.times(x);
 
       if (k) {
-        if (x.c && x.c.length > k) x.c.length = k;
+        if (x.c && x.c.length > k) {
+          x.c.length = k;
+          more = true;
+        }
       } else if (mod) {
         x = modulo(x, mod, 1);
       }
@@ -2133,9 +2139,16 @@ function clone(configObject) {
       if (y.isZero()) return new BigNumber(ROUNDING_MODE == 3 ? -0 : 0);
     }
 
+    // If digits were discarded, y is less than the exact power, so append a non-zero digit beyond
+    // the guard digits to prevent it being taken as exact when rounding.
+    if (more && y.c) {
+      while (y.c.length < k) y.c.push(0);
+      y.c.push(1);
+    }
+
     if (nIsNeg) y = ONE.div(y);
 
-    return m ? y.mod(m) : k ? round(y, POW_PRECISION, ROUNDING_MODE, more) : y;
+    return m ? y.mod(m) : k ? round(y, POW_PRECISION, ROUNDING_MODE) : y;
   };
 
 
